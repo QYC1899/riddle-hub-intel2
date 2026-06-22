@@ -3,7 +3,7 @@ import { Layout } from '../components/Layout';
 import { packs } from '../data/packs';
 import { loadRiddles } from '../data/riddles';
 import { Download, Upload, FileJson, FileText, FileSpreadsheet, FileDown, Settings, Database, Loader2 } from 'lucide-react';
-import type { ExportFormat, Riddle } from '../types';
+import type { Riddle } from '../types';
 
 export function AdminPage() {
   const [selectedPack, setSelectedPack] = useState<string>('all');
@@ -22,16 +22,12 @@ export function AdminPage() {
         riddles = await loadRiddles(selectedPack);
       }
 
-      let content: string;
-      let filename: string;
-      let mimeType: string;
-
       switch (format) {
-        case 'json':
-          content = JSON.stringify(riddles, null, 2);
-          filename = `riddles-${selectedPack}.json`;
-          mimeType = 'application/json';
+        case 'json': {
+          const content = JSON.stringify(riddles, null, 2);
+          downloadBlob(content, `riddles-${selectedPack}.json`, 'application/json');
           break;
+        }
         case 'csv': {
           const headers = ['id', 'question', 'answer', 'category', 'difficulty', 'tags', 'packId'].join(',');
           const rows = riddles.map(r => [
@@ -43,22 +39,21 @@ export function AdminPage() {
             r.tags.join(';'),
             r.packId,
           ].join(','));
-          content = [headers, ...rows].join('\n');
-          filename = `riddles-${selectedPack}.csv`;
-          mimeType = 'text/csv';
+          const content = [headers, ...rows].join('\n');
+          downloadBlob(content, `riddles-${selectedPack}.csv`, 'text/csv');
           break;
         }
-        case 'md':
-          content = riddles.map(r =>
+        case 'md': {
+          const content = riddles.map(r =>
             `## ${r.title}\n\n**问题：** ${r.question}\n\n${
               includeAnswers ? `**答案：** ${r.answer}\n\n` : ''
             }**分类：** ${r.category}  **难度：** ${r.difficulty}  **标签：** ${r.tags.join(', ')}\n`
           ).join('\n---\n\n');
-          filename = `riddles-${selectedPack}.md`;
-          mimeType = 'text/markdown';
+          downloadBlob(content, `riddles-${selectedPack}.md`, 'text/markdown');
           break;
-        case 'html':
-          content = `<!DOCTYPE html>
+        }
+        case 'html': {
+          const content = `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <title>谜题导出</title>
 <style>body{font-family:system-ui,sans-serif;max-width:800px;margin:0 auto;padding:2rem}
@@ -72,19 +67,102 @@ ${includeAnswers ? `<div class="a">答案：${r.answer}</div>` : ''}
 <div class="m">${r.category} · ${r.difficulty} · ${r.tags.join(', ')}</div>
 </div>`).join('')}
 </body></html>`;
-          filename = `riddles-${selectedPack}.html`;
-          mimeType = 'text/html';
+          downloadBlob(content, `riddles-${selectedPack}.html`, 'text/html');
           break;
+        }
+        case 'xlsx': {
+          const XLSX = await import('xlsx');
+          const rows = riddles.map(r => ({
+            ID: r.id,
+            问题: r.question,
+            答案: includeAnswers ? r.answer : '',
+            分类: r.category,
+            难度: r.difficulty,
+            标签: r.tags.join('; '),
+            题库: r.packName,
+          }));
+          const ws = XLSX.utils.json_to_sheet(rows);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, '谜题');
+          XLSX.writeFile(wb, `riddles-${selectedPack}.xlsx`);
+          break;
+        }
+        case 'docx': {
+          const { Document, Packer, Paragraph, TextRun } = await import('docx');
+          const children = riddles.flatMap(r => [
+            new Paragraph({
+              children: [new TextRun({ text: `问题：${r.question}`, bold: true })],
+              spacing: { after: 200 },
+            }),
+            ...(includeAnswers
+              ? [new Paragraph({
+                  children: [new TextRun({ text: `答案：${r.answer}`, color: '16A34A' })],
+                  spacing: { after: 100 },
+                })]
+              : []),
+            new Paragraph({
+              children: [new TextRun({ text: `分类：${r.category} | 难度：${r.difficulty}`, size: 20, color: '6B7280' })],
+              spacing: { after: 400 },
+            }),
+          ]);
+          const doc = new Document({
+            sections: [{ properties: {}, children }],
+          });
+          const blob = await Packer.toBlob(doc);
+          downloadUrl(URL.createObjectURL(blob), `riddles-${selectedPack}.docx`);
+          break;
+        }
+        case 'pdf': {
+          const { jsPDF } = await import('jspdf');
+          const doc = new jsPDF({
+            orientation: 'portrait',
+            unit: 'mm',
+            format: 'a4',
+          });
+          doc.setFont('helvetica');
+          let y = 20;
+          const pageHeight = doc.internal.pageSize.getHeight();
+          const margin = 15;
+          const lineHeight = 7;
+
+          doc.setFontSize(16);
+          doc.text('谜题合集', margin, y);
+          y += 10;
+          doc.setFontSize(10);
+          doc.text(`共 ${riddles.length} 道谜题`, margin, y);
+          y += 8;
+
+          for (const r of riddles) {
+            if (y > pageHeight - 30) {
+              doc.addPage();
+              y = 20;
+            }
+            doc.setFontSize(11);
+            const qLines = doc.splitTextToSize(r.question, 180);
+            doc.text(qLines, margin, y);
+            y += qLines.length * lineHeight;
+
+            if (includeAnswers) {
+              doc.setTextColor(22, 163, 74);
+              doc.setFontSize(10);
+              const aLines = doc.splitTextToSize(`答案：${r.answer}`, 180);
+              doc.text(aLines, margin, y);
+              y += aLines.length * lineHeight;
+              doc.setTextColor(0, 0, 0);
+            }
+
+            doc.setFontSize(8);
+            doc.setTextColor(107, 114, 128);
+            doc.text(`${r.category} · ${r.difficulty}`, margin, y);
+            doc.setTextColor(0, 0, 0);
+            y += lineHeight + 2;
+          }
+          doc.save(`riddles-${selectedPack}.pdf`);
+          break;
+        }
         default:
           throw new Error(`Format ${format} not supported`);
       }
-
-      const blob = new Blob([content], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = filename;
-      document.body.appendChild(a); a.click();
-      document.body.removeChild(a); URL.revokeObjectURL(url);
     } catch (err) {
       console.error(err);
       alert('导出失败，请重试。');
@@ -93,11 +171,31 @@ ${includeAnswers ? `<div class="a">答案：${r.answer}</div>` : ''}
     }
   };
 
+  const downloadBlob = (content: string, filename: string, mimeType: string) => {
+    const blob = new Blob([content], { type: mimeType });
+    downloadUrl(URL.createObjectURL(blob), filename);
+  };
+
+  const downloadUrl = (url: string, filename: string) => {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  type ExportFormat = 'json' | 'csv' | 'md' | 'html' | 'xlsx' | 'docx' | 'pdf';
+
   const exportFormats: { format: ExportFormat; label: string; icon: React.ElementType; description: string }[] = [
     { format: 'json', label: 'JSON', icon: FileJson, description: '结构化数据格式' },
     { format: 'csv', label: 'CSV', icon: FileSpreadsheet, description: '表格格式' },
+    { format: 'xlsx', label: 'Excel', icon: FileSpreadsheet, description: 'Excel表格' },
     { format: 'md', label: 'Markdown', icon: FileText, description: '文档格式' },
     { format: 'html', label: 'HTML', icon: FileDown, description: '网页格式' },
+    { format: 'docx', label: 'Word', icon: FileText, description: 'Word文档' },
+    { format: 'pdf', label: 'PDF', icon: FileDown, description: 'PDF文档' },
   ];
 
   return (
