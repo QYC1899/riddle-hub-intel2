@@ -1,3 +1,4 @@
+// @ts-nocheck — Legacy Supabase queries file (not used in production, kept for reference)
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Riddle, Pack, UserProgress } from '../types';

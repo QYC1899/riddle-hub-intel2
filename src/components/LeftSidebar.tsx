@@ -1,14 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Grid, Heart, BarChart3, Settings, ChevronDown, ChevronRight, BookOpen, Zap } from 'lucide-react';
+import {
+  Home, Grid, Heart, BarChart3, Settings, ChevronDown, ChevronRight,
+  BookOpen, Zap, Search, Shuffle, Trophy, LineChart, Clock,
+} from 'lucide-react';
 import { getPacks } from '../data/packs';
 import { getAvailableRanges, getPacksByRange } from '../data/jsonLoader';
 import { useProgress } from '../context/ProgressContext';
+import { useStats } from '../context/StatsContext';
 
 export function LeftSidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { getFavoritesCount } = useProgress();
+  const { streak } = useStats();
   const [packs, setPacks] = useState<any[]>([]);
   const [showRanges, setShowRanges] = useState<Record<string, boolean>>({});
 
@@ -17,22 +22,26 @@ export function LeftSidebar() {
       if (loadedPacks.length > 0) {
         setPacks(loadedPacks);
         const ranges = getAvailableRanges(loadedPacks);
-        const initialShowRanges: Record<string, boolean> = {};
-        ranges.forEach(r => initialShowRanges[r] = true);
-        setShowRanges(initialShowRanges);
+        const init: Record<string, boolean> = {};
+        ranges.forEach(r => { init[r] = false; });
+        setShowRanges(init);
       }
     });
   }, []);
 
-  const isActive = (path: string) => {
-    return location.pathname === path || location.pathname.startsWith(path + '/');
-  };
+  const isActive = (path: string) =>
+    path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 
   const navLinks = [
     { to: '/', label: '首页', icon: Home },
     { to: '/packs', label: '题库', icon: Grid },
+    { to: '/search', label: '搜索', icon: Search },
+    { to: '/random', label: '随机挑战', icon: Shuffle },
     { to: '/favorites', label: '收藏', icon: Heart, badge: getFavoritesCount() },
-    { to: '/progress', label: '进度', icon: BarChart3 },
+    { to: '/progress', label: '学习进度', icon: BarChart3 },
+    { to: '/stats', label: '统计', icon: LineChart },
+    { to: '/achievements', label: '成就', icon: Trophy },
+    { to: '/settings', label: '设置', icon: Settings },
     { to: '/admin', label: '管理', icon: Settings },
   ];
 
@@ -40,13 +49,27 @@ export function LeftSidebar() {
 
   return (
     <div className="p-3 space-y-4">
+      {/* Logo area */}
+      <div className="px-3 py-2 mb-2">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
+            <span className="text-white font-bold text-sm">谜</span>
+          </div>
+          <div>
+            <p className="text-xs font-bold text-gray-900 dark:text-white">脑筋急转弯大全</p>
+            {streak > 0 && (
+              <p className="text-xs text-orange-500 flex items-center gap-0.5">
+                🔥 {streak}天连续
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Navigation Links */}
       <div className="space-y-0.5">
         {navLinks.map(link => (
-          <button
-            key={link.to}
-            type="button"
-            onClick={() => navigate(link.to)}
+          <button key={link.to} type="button" onClick={() => navigate(link.to)}
             className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
               isActive(link.to)
                 ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
@@ -66,20 +89,29 @@ export function LeftSidebar() {
 
       <div className="border-t border-gray-200 dark:border-gray-700" />
 
+      {/* Recently viewed */}
+      <div>
+        <p className="px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <Clock className="w-3 h-3" />最近浏览
+        </p>
+      </div>
+
+      <div className="border-t border-gray-200 dark:border-gray-700" />
+
       {/* Packs by Range */}
       {ranges.map(range => {
         const rangePacks = getPacksByRange(packs, range);
         if (rangePacks.length === 0) return null;
-
-        const isExpanded = showRanges[range] ?? true;
+        const isExpanded = showRanges[range] ?? false;
         const Icon = range === '5000' ? Zap : BookOpen;
         const colorClass = range === '5000' ? 'text-amber-500' : 'text-blue-500';
-        const bgClass = range === '5000' ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400' : 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400';
+        const bgClass = range === '5000'
+          ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400'
+          : 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400';
 
         return (
           <div key={range}>
-            <button
-              type="button"
+            <button type="button"
               onClick={() => setShowRanges(prev => ({ ...prev, [range]: !prev[range] }))}
               className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
             >
@@ -88,24 +120,17 @@ export function LeftSidebar() {
               <span className="text-gray-400 mr-1">{rangePacks.length}</span>
               {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
             </button>
-
             {isExpanded && (
               <div className="mt-1 space-y-0.5 max-h-52 overflow-y-auto pr-1">
                 {rangePacks.map(pack => {
-                  const active = isActive(`/pack/${pack.id}`);
+                  const active = location.pathname === `/pack/${pack.id}`;
                   return (
-                    <button
-                      key={pack.id}
-                      type="button"
-                      onClick={() => navigate(`/pack/${pack.id}`)}
+                    <button key={pack.id} type="button" onClick={() => navigate(`/pack/${pack.id}`)}
                       className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors text-left ${
                         active ? bgClass : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                       }`}
                     >
-                      <span
-                        className="w-2 h-2 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: pack.color }}
-                      />
+                      <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: pack.color }} />
                       <span className="truncate flex-1 text-xs">{pack.name}</span>
                     </button>
                   );

@@ -1,89 +1,103 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, Loader2 } from 'lucide-react';
+import { Heart, Loader2, Search, Download, Trash2 } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { RiddleCard } from '../components/RiddleCard';
 import { useProgress } from '../context/ProgressContext';
 import { loadRiddles, getRiddleById } from '../data/riddles';
-import { packs } from '../data/packs';
 import type { Riddle } from '../types';
+
+function extractPackId(riddleId: string): string | null {
+  const mPack = riddleId.match(/^(pack-\d+)-\d{4}$/);
+  if (mPack) return mPack[1];
+  const mLegacy = riddleId.match(/^([25]k-\d{2})-\d{4}$/);
+  if (mLegacy) return mLegacy[1];
+  return null;
+}
 
 export function FavoritesPage() {
   const navigate = useNavigate();
-  const { progress } = useProgress();
+  const { progress, toggleFavorite } = useProgress();
   const [favorites, setFavorites] = useState<Riddle[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const favoriteIds = Array.from(progress.values())
-    .filter(p => p.favorited)
-    .map(p => p.riddleId);
+  const favoriteIds = useMemo(
+    () => Array.from(progress.values()).filter(p => p.favorited).map(p => p.riddleId),
+    [progress]
+  );
 
   useEffect(() => {
-    if (favoriteIds.length === 0) {
-      setFavorites([]);
-      setLoading(false);
-      return;
-    }
-
+    if (favoriteIds.length === 0) { setFavorites([]); setLoading(false); return; }
     async function load() {
       setLoading(true);
-
-      // First check cache
-      const found: Riddle[] = [];
       const missingPackIds = new Set<string>();
-
       for (const id of favoriteIds) {
-        const cached = getRiddleById(id);
-        if (cached) {
-          found.push(cached);
-        } else {
-          // Try to guess pack from ID
-          const slug = id.replace(/-\d{4}$/, '');
-          const m2k = slug.match(/^2000t-(\d+)$/);
-          const m5k = slug.match(/^5000t-(\d+)$/);
-          const ms2k = slug.match(/^2000(\d+)$/);
-          const ms5k = slug.match(/^5000(\d+)$/);
-          if (m2k) missingPackIds.add(`2k-${String(parseInt(m2k[1])).padStart(2, '0')}`);
-          else if (m5k) missingPackIds.add(`5k-${String(parseInt(m5k[1])).padStart(2, '0')}`);
-          else if (ms2k) missingPackIds.add(`2k-${ms2k[1].padStart(2, '0')}`);
-          else if (ms5k) missingPackIds.add(`5k-${ms5k[1].padStart(2, '0')}`);
-          else {
-            // Search all packs
-            for (const p of packs) missingPackIds.add(p.id);
-          }
+        if (!getRiddleById(id)) {
+          const packId = extractPackId(id);
+          if (packId) missingPackIds.add(packId);
         }
       }
-
-      // Load missing packs and search again
       await Promise.all(Array.from(missingPackIds).map(pid => loadRiddles(pid)));
+      const found: Riddle[] = [];
       for (const id of favoriteIds) {
-        if (!found.find(r => r.id === id)) {
-          const r = getRiddleById(id);
-          if (r && !found.find(x => x.id === r.id)) found.push(r);
-        }
+        const r = getRiddleById(id);
+        if (r) found.push(r);
       }
-
       setFavorites(found);
       setLoading(false);
     }
-
     load();
-  }, [favoriteIds.join(',')]);
+  }, [favoriteIds]);
+
+  const filtered = searchQuery
+    ? favorites.filter(r =>
+        r.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        r.answer.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : favorites;
+
+  const handleExport = () => {
+    const data = filtered.map(r => ({ question: r.question, answer: r.answer, pack: r.packName }));
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'favorites.json'; a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <Layout>
       <div className="max-w-4xl mx-auto">
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-1">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 mb-6">
+          <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
               <Heart className="w-5 h-5 text-red-500" />
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">我的收藏</h1>
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">我的收藏</h1>
+              <p className="text-gray-500 dark:text-gray-400 text-sm">已收藏 {favoriteIds.length} 道谜题</p>
+            </div>
           </div>
-          <p className="text-gray-500 dark:text-gray-400 ml-[52px]">
-            已收藏 {favoriteIds.length} 道谜题
-          </p>
+          {favorites.length > 0 && (
+            <button type="button" onClick={handleExport}
+              className="inline-flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-700 text-sm rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            >
+              <Download className="w-4 h-4" />导出
+            </button>
+          )}
         </div>
+
+        {/* Search bar */}
+        {favorites.length > 0 && (
+          <div className="relative mb-6">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+              placeholder="搜索收藏的谜题..."
+              className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-400 outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        )}
 
         {loading ? (
           <div className="flex flex-col items-center py-24 gap-4">
@@ -91,24 +105,29 @@ export function FavoritesPage() {
             <p className="text-gray-400">加载中...</p>
           </div>
         ) : favorites.length === 0 ? (
-          <div className="text-center py-16 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+          <div className="text-center py-16 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700">
             <Heart className="w-12 h-12 mx-auto mb-4 text-gray-300 dark:text-gray-600" />
             <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">暂无收藏</h3>
-            <p className="text-gray-500 dark:text-gray-400 mb-4">
-              点击谜题的心形图标将其收藏到这里
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate('/packs')}
-              className="text-blue-600 dark:text-blue-400 hover:underline text-sm"
-            >
+            <p className="text-gray-500 dark:text-gray-400 mb-4 text-sm">点击谜题的心形图标将其收藏到这里</p>
+            <button type="button" onClick={() => navigate('/packs')}
+              className="text-blue-600 dark:text-blue-400 hover:underline text-sm">
               浏览题库
             </button>
           </div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-12 text-gray-400">未找到匹配的收藏</div>
         ) : (
-          <div className="space-y-4">
-            {favorites.map(riddle => (
-              <RiddleCard key={riddle.id} riddle={riddle} />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {filtered.map(riddle => (
+              <div key={riddle.id} className="relative group">
+                <RiddleCard riddle={riddle} />
+                <button type="button" onClick={() => toggleFavorite(riddle.id)}
+                  title="取消收藏"
+                  className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 p-1.5 bg-red-50 dark:bg-red-900/30 rounded-lg text-red-400 hover:text-red-600 transition-all"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
             ))}
           </div>
         )}

@@ -145,11 +145,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [persistProgress]
   );
 
-  const toggleFavorite = useCallback(async () => {
-    // Current toggleFavorite implementation requires access to current progress state
-    // This is a simplified version that works with the state snapshot
-  }, []);
-
   const toggleFavoriteDirect = useCallback(
     async (riddleId: string) => {
       const current = progress.get(riddleId);

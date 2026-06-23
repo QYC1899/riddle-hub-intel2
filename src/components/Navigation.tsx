@@ -1,5 +1,5 @@
-import { NavLink } from 'react-router-dom';
-import { Search, Moon, Sun, Menu, X } from 'lucide-react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { Search, Moon, Sun, Menu, X, Home, Grid, Heart, BarChart3, Shuffle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useSearch } from '../context/SearchContext';
@@ -9,8 +9,8 @@ export function Navigation() {
   const { theme, toggleTheme } = useTheme();
   const { isOpen: isSearchOpen, open: openSearch, close: closeSearch } = useSearch();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
 
-  // Global Ctrl+K shortcut
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
@@ -22,6 +22,14 @@ export function Navigation() {
     return () => window.removeEventListener('keydown', handler);
   }, [isSearchOpen, openSearch, closeSearch]);
 
+  const mobileNavLinks = [
+    { to: '/', label: '首页', icon: Home },
+    { to: '/packs', label: '题库', icon: Grid },
+    { to: '/random', label: '挑战', icon: Shuffle },
+    { to: '/favorites', label: '收藏', icon: Heart },
+    { to: '/progress', label: '进度', icon: BarChart3 },
+  ];
+
   return (
     <>
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm">
@@ -31,33 +39,36 @@ export function Navigation() {
               <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
                 <span className="text-white font-bold text-lg">谜</span>
               </div>
-              <span className="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+              <span className="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors hidden sm:block">
                 脑筋急转弯大全
               </span>
             </NavLink>
 
             <div className="flex items-center gap-2">
-              <button
-                onClick={openSearch}
+              <button onClick={openSearch}
                 className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-gray-500 dark:text-gray-400"
               >
                 <Search className="w-4 h-4" />
                 <span className="text-sm hidden sm:inline">搜索谜题...</span>
-                <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-white dark:bg-gray-800 rounded text-xs text-gray-400 border border-gray-200 dark:border-gray-600">
+                <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 bg-white dark:bg-gray-800 rounded text-xs text-gray-400 border border-gray-200 dark:border-gray-600">
                   Ctrl K
                 </kbd>
               </button>
 
-              <button
-                onClick={toggleTheme}
+              <button onClick={() => navigate('/search')} title="搜索页"
+                className="hidden sm:flex p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300"
+              >
+                <Search className="w-5 h-5" />
+              </button>
+
+              <button onClick={toggleTheme}
                 className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300"
                 aria-label="切换主题"
               >
                 {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
               </button>
 
-              <button
-                onClick={() => setIsMobileMenuOpen(o => !o)}
+              <button onClick={() => setIsMobileMenuOpen(o => !o)}
                 className="lg:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300"
               >
                 {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -66,14 +77,39 @@ export function Navigation() {
           </div>
 
           {isMobileMenuOpen && (
-            <div className="lg:hidden pb-4 border-t border-gray-200 dark:border-gray-700 pt-2">
-              <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                使用左侧边栏导航
-              </p>
+            <div className="lg:hidden pb-3 border-t border-gray-200 dark:border-gray-700 pt-2 space-y-1">
+              {[
+                { to: '/', label: '首页' }, { to: '/packs', label: '题库' }, { to: '/search', label: '搜索' },
+                { to: '/random', label: '随机挑战' }, { to: '/favorites', label: '收藏' },
+                { to: '/progress', label: '学习进度' }, { to: '/stats', label: '统计' },
+                { to: '/achievements', label: '成就' }, { to: '/settings', label: '设置' },
+              ].map(link => (
+                <button key={link.to} type="button" onClick={() => { navigate(link.to); setIsMobileMenuOpen(false); }}
+                  className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
+                >{link.label}</button>
+              ))}
             </div>
           )}
         </div>
       </nav>
+
+      {/* Mobile bottom navigation */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 safe-area-bottom">
+        <div className="flex items-center justify-around py-2">
+          {mobileNavLinks.map(link => (
+            <NavLink key={link.to} to={link.to}
+              className={({ isActive }) =>
+                `flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition-colors ${
+                  isActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'
+                }`
+              }
+            >
+              <link.icon className="w-5 h-5" />
+              <span className="text-xs">{link.label}</span>
+            </NavLink>
+          ))}
+        </div>
+      </div>
 
       <SearchModal />
     </>

@@ -29,7 +29,8 @@ export function Layout({ children, showSidebars = true }: LayoutProps) {
             showSidebars ? 'lg:ml-64 lg:mr-72' : ''
           }`}
         >
-          <div className="p-6">{children}</div>
+          {/* Extra bottom padding on mobile for bottom nav */}
+          <div className="p-4 sm:p-6 pb-24 lg:pb-6">{children}</div>
         </main>
 
         {showSidebars && (
