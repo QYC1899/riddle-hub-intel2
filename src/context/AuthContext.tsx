@@ -1,72 +1,48 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { supabase, type User, type Session } from '../lib/supabase';
+import { authService, type AuthUser } from '../services/authService';
 
 interface AuthContextValue {
-  user: User | null;
-  session: Session | null;
+  user: AuthUser | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUp: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signOut: () => Promise<void>;
+  signOut: () => void;
+  isAdmin: () => boolean;
+  canEdit: () => boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
-
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
-      setSession(initialSession);
-      setUser(initialSession?.user ?? null);
-      setLoading(false);
-    });
-
-    // Listen for auth changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-      setUser(newSession?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
+    // Get initial user from localStorage
+    const currentUser = authService.getCurrentUser();
+    setUser(currentUser);
+    setLoading(false);
   }, []);
 
   const signIn = async (email: string, password: string) => {
-    if (!supabase) {
-      return { error: new Error('Supabase not configured') };
+    try {
+      const response = await authService.login({ email, password });
+      setUser(response.user);
+      return { error: null };
+    } catch (error) {
+      return { error: error as Error };
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error };
   };
 
-  const signUp = async (email: string, password: string) => {
-    if (!supabase) {
-      return { error: new Error('Supabase not configured') };
-    }
-    const { error } = await supabase.auth.signUp({ email, password });
-    return { error };
-  };
-
-  const signOut = async () => {
-    if (supabase) {
-      await supabase.auth.signOut();
-    }
+  const signOut = () => {
+    authService.logout();
     setUser(null);
-    setSession(null);
   };
+
+  const isAdmin = () => authService.isAdmin();
+  const canEdit = () => authService.canEdit();
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signOut, isAdmin, canEdit }}>
       {children}
     </AuthContext.Provider>
   );

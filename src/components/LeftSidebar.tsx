@@ -2,18 +2,20 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Home, Grid, Heart, BarChart3, Settings, ChevronDown, ChevronRight,
-  BookOpen, Zap, Search, Shuffle, Trophy, LineChart, Clock,
+  BookOpen, Zap, Search, Shuffle, Trophy, LineChart, Clock, FileText, LogIn, LogOut, User,
 } from 'lucide-react';
 import { getPacks } from '../data/packs';
 import { getAvailableRanges, getPacksByRange } from '../data/jsonLoader';
 import { useProgress } from '../context/ProgressContext';
 import { useStats } from '../context/StatsContext';
+import { useAuth } from '../context/AuthContext';
 
 export function LeftSidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { getFavoritesCount } = useProgress();
   const { streak } = useStats();
+  const { user, signIn, signOut } = useAuth();
   const [packs, setPacks] = useState<any[]>([]);
   const [showRanges, setShowRanges] = useState<Record<string, boolean>>({});
 
@@ -41,6 +43,7 @@ export function LeftSidebar() {
     { to: '/progress', label: '学习进度', icon: BarChart3 },
     { to: '/stats', label: '统计', icon: LineChart },
     { to: '/achievements', label: '成就', icon: Trophy },
+    { to: '/api-docs', label: 'API 文档', icon: FileText },
     { to: '/settings', label: '设置', icon: Settings },
     { to: '/admin', label: '管理', icon: Settings },
   ];
@@ -52,9 +55,7 @@ export function LeftSidebar() {
       {/* Logo area */}
       <div className="px-3 py-2 mb-2">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
-            <span className="text-white font-bold text-sm">谜</span>
-          </div>
+          <img src="/images/light_bulb.png" alt="Logo" className="w-7 h-7 object-contain" />
           <div>
             <p className="text-xs font-bold text-gray-900 dark:text-white">脑筋急转弯大全</p>
             {streak > 0 && (
@@ -85,6 +86,37 @@ export function LeftSidebar() {
             )}
           </button>
         ))}
+      </div>
+
+      <div className="border-t border-gray-200 dark:border-gray-700" />
+
+      {/* User Section */}
+      <div className="px-3 py-2">
+        {user ? (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg">
+              <User className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+              <span className="text-sm font-medium text-gray-900 dark:text-white truncate">{user.name}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => signOut()}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>退出登录</span>
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => navigate('/login')}
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+          >
+            <LogIn className="w-4 h-4" />
+            <span>登录</span>
+          </button>
+        )}
       </div>
 
       <div className="border-t border-gray-200 dark:border-gray-700" />

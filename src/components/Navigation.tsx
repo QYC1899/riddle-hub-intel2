@@ -36,9 +36,7 @@ export function Navigation() {
         <div className="max-w-full mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             <NavLink to="/" className="flex items-center gap-2 group">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-lg">谜</span>
-              </div>
+              <img src="/images/light_bulb.png" alt="Logo" className="w-8 h-8 object-contain" />
               <span className="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors hidden sm:block">
                 脑筋急转弯大全
               </span>
@@ -82,7 +80,8 @@ export function Navigation() {
                 { to: '/', label: '首页' }, { to: '/packs', label: '题库' }, { to: '/search', label: '搜索' },
                 { to: '/random', label: '随机挑战' }, { to: '/favorites', label: '收藏' },
                 { to: '/progress', label: '学习进度' }, { to: '/stats', label: '统计' },
-                { to: '/achievements', label: '成就' }, { to: '/settings', label: '设置' },
+                { to: '/achievements', label: '成就' }, { to: '/api-docs', label: 'API文档' },
+                { to: '/settings', label: '设置' },
               ].map(link => (
                 <button key={link.to} type="button" onClick={() => { navigate(link.to); setIsMobileMenuOpen(false); }}
                   className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"

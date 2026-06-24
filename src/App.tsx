@@ -18,6 +18,7 @@ import { RandomChallengePage } from './pages/RandomChallengePage';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { StatsPage } from './pages/StatsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { ApiDocsPage } from './pages/ApiDocsPage';
 import { AchievementToast } from './components/AchievementToast';
 
 function App() {
@@ -45,6 +46,7 @@ function App() {
                     <Route path="/achievements" element={<AchievementsPage />} />
                     <Route path="/stats" element={<StatsPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/api-docs" element={<ApiDocsPage />} />
                   </Routes>
                 </HashRouter>
               </SearchProvider>
