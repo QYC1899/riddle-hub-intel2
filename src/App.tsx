@@ -15,6 +15,7 @@ import { AdminPage } from './pages/AdminPage';
 import { CategoryPage } from './pages/CategoryPage';
 import { SearchPage } from './pages/SearchPage';
 import { RandomChallengePage } from './pages/RandomChallengePage';
+import { QuizPage } from './pages/QuizPage';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { StatsPage } from './pages/StatsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -43,6 +44,7 @@ function App() {
                     <Route path="/admin" element={<AdminPage />} />
                     <Route path="/search" element={<SearchPage />} />
                     <Route path="/random" element={<RandomChallengePage />} />
+                    <Route path="/quiz" element={<QuizPage />} />
                     <Route path="/achievements" element={<AchievementsPage />} />
                     <Route path="/stats" element={<StatsPage />} />
                     <Route path="/settings" element={<SettingsPage />} />

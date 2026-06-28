@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader2, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Loader2, AlertCircle, ChevronLeft, ChevronRight, Gamepad2 } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { RiddleCard } from '../components/RiddleCard';
 import { api, addRecentlyViewed } from '../lib/api';
@@ -95,7 +95,8 @@ export function PackDetailPage() {
             返回题库列表
           </button>
 
-          <div className="flex items-start gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-4">
             <div
               className="w-16 h-16 rounded-xl flex items-center justify-center text-2xl font-bold flex-shrink-0"
               style={{ backgroundColor: `${pack.color}18`, color: pack.color }}
@@ -109,6 +110,15 @@ export function PackDetailPage() {
                 {loading ? '加载中...' : `共 ${data?.total?.toLocaleString() || (pack as any).riddleCount?.toLocaleString() || (pack as any).count?.toLocaleString() || 0} 题`}
               </p>
             </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate(`/quiz?mode=classic&pack=${packId}`)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+            >
+              <Gamepad2 className="w-4 h-4" />
+              开始挑战
+            </button>
           </div>
         </div>
 

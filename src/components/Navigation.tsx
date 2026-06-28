@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Search, Moon, Sun, Menu, X, Home, Grid, Heart, BarChart3, Shuffle } from 'lucide-react';
+import { Search, Moon, Sun, Menu, X, Home, Grid, Heart, BarChart3, Shuffle, Gamepad2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useSearch } from '../context/SearchContext';
@@ -15,7 +15,8 @@ export function Navigation() {
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
-        isSearchOpen ? closeSearch() : openSearch();
+        if (isSearchOpen) closeSearch();
+        else openSearch();
       }
     };
     window.addEventListener('keydown', handler);
@@ -26,6 +27,7 @@ export function Navigation() {
     { to: '/', label: '首页', icon: Home },
     { to: '/packs', label: '题库', icon: Grid },
     { to: '/random', label: '挑战', icon: Shuffle },
+    { to: '/quiz', label: '挑战', icon: Gamepad2 },
     { to: '/favorites', label: '收藏', icon: Heart },
     { to: '/progress', label: '进度', icon: BarChart3 },
   ];
@@ -78,7 +80,7 @@ export function Navigation() {
             <div className="lg:hidden pb-3 border-t border-gray-200 dark:border-gray-700 pt-2 space-y-1">
               {[
                 { to: '/', label: '首页' }, { to: '/packs', label: '题库' }, { to: '/search', label: '搜索' },
-                { to: '/random', label: '随机挑战' }, { to: '/favorites', label: '收藏' },
+                { to: '/random', label: '随机挑战' }, { to: '/quiz', label: '挑战模式' }, { to: '/favorites', label: '收藏' },
                 { to: '/progress', label: '学习进度' }, { to: '/stats', label: '统计' },
                 { to: '/achievements', label: '成就' }, { to: '/api-docs', label: 'API文档' },
                 { to: '/settings', label: '设置' },

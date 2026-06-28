@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Search, BookOpen, Zap } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Search, BookOpen, Zap, Gamepad2 } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { PackCard } from '../components/PackCard';
 import { api } from '../lib/api';
 
 export function PacksPage() {
+  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [packs, setPacks] = useState<any[]>([]);
 
@@ -59,6 +61,14 @@ export function PacksPage() {
           <p className="text-gray-500 dark:text-gray-400 mb-6">
             共 {packs.length} 个题库 · {totalRiddles.toLocaleString()} 道谜题
           </p>
+          <button
+            type="button"
+            onClick={() => navigate('/quiz?mode=random')}
+            className="mb-6 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+          >
+            <Gamepad2 className="w-4 h-4" />
+            开始挑战
+          </button>
 
           {/* Stats Overview */}
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">

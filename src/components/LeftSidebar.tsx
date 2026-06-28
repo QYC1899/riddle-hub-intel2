@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Home, Grid, Heart, BarChart3, Settings, ChevronDown, ChevronRight,
-  BookOpen, Zap, Search, Shuffle, Trophy, LineChart, Clock, FileText, LogIn, LogOut, User,
+  BookOpen, Zap, Search, Shuffle, Trophy, LineChart, Clock, FileText, LogIn, LogOut, User, Gamepad2,
 } from 'lucide-react';
 import { getPacks } from '../data/packs';
 import { getAvailableRanges, getPacksByRange } from '../data/jsonLoader';
@@ -15,7 +15,7 @@ export function LeftSidebar() {
   const location = useLocation();
   const { getFavoritesCount } = useProgress();
   const { streak } = useStats();
-  const { user, signIn, signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const [packs, setPacks] = useState<any[]>([]);
   const [showRanges, setShowRanges] = useState<Record<string, boolean>>({});
 
@@ -39,6 +39,7 @@ export function LeftSidebar() {
     { to: '/packs', label: '题库', icon: Grid },
     { to: '/search', label: '搜索', icon: Search },
     { to: '/random', label: '随机挑战', icon: Shuffle },
+    { to: '/quiz', label: '挑战模式', icon: Gamepad2 },
     { to: '/favorites', label: '收藏', icon: Heart, badge: getFavoritesCount() },
     { to: '/progress', label: '学习进度', icon: BarChart3 },
     { to: '/stats', label: '统计', icon: LineChart },
