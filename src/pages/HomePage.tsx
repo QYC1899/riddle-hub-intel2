@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TrendingUp, BookOpen, Award, ArrowRight, Layers, Search, Shuffle, Heart, Trophy, Gamepad2 } from 'lucide-react';
+import { TrendingUp, BookOpen, Award, ArrowRight, Layers, Search, Shuffle, Heart, Trophy, Gamepad2, Upload } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { api } from '../lib/api';
 import { useProgress } from '../context/ProgressContext';
@@ -38,6 +38,7 @@ export function HomePage() {
     { label: '搜索谜题', desc: '全文搜索', icon: Search, color: 'indigo', action: openSearch },
     { label: '随机挑战', desc: '随机抽取谜题', icon: Shuffle, color: 'purple', action: () => navigate('/random') },
     { label: '挑战模式', desc: '主动回忆练习', icon: Gamepad2, color: 'cyan', action: () => navigate('/quiz?mode=random') },
+    { label: '导入题目', desc: '模板导入器', icon: Upload, color: 'orange', action: () => navigate('/admin') },
     { label: '我的收藏', desc: `${favoritesCount}道已收藏`, icon: Heart, color: 'rose', action: () => navigate('/favorites') },
     { label: '学习进度', desc: `已完成${completedCount}道`, icon: Award, color: 'amber', action: () => navigate('/progress') },
     { label: '成就系统', desc: '解锁成就徽章', icon: Trophy, color: 'emerald', action: () => navigate('/achievements') },

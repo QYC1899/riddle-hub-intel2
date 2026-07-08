@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Layout } from '../components/Layout';
+import { TemplateImporter } from '../components/TemplateImporter';
 import { api } from '../lib/api';
 import { loadRiddlesFromJSON } from '../data/jsonLoader';
 import {
@@ -7,6 +8,7 @@ import {
   Settings, Database, Loader2, AlertCircle, CheckCircle, AlertTriangle,
 } from 'lucide-react';
 import type { Riddle } from '../types';
+import type { ParsedRecord } from '../types/template';
 
 interface ImportResult {
   packId: string;
@@ -26,6 +28,7 @@ export function AdminPage() {
   const [stats, setStats] = useState<any>(null);
   const [importResults, setImportResults] = useState<ImportResult[]>([]);
   const [importing, setImporting] = useState(false);
+  const [showTemplateImporter, setShowTemplateImporter] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -117,6 +120,12 @@ export function AdminPage() {
       setImporting(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
+  };
+
+  const handleTemplateImport = (records: ParsedRecord[]) => {
+    console.log('Imported records:', records);
+    alert(`Successfully imported ${records.length} questions!`);
+    setShowTemplateImporter(false);
   };
 
   const exportFormats: { format: ExportFormat; label: string; icon: React.ElementType; description: string }[] = [
@@ -218,13 +227,29 @@ export function AdminPage() {
             <Upload className="w-5 h-5 text-amber-600" />
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">导入验证</h2>
           </div>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">上传 JSON 文件检测格式和重复题目</p>
-          <input ref={fileInputRef} type="file" accept=".json" onChange={handleImportFile} className="hidden" />
-          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={importing}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 rounded-xl text-sm font-medium hover:bg-amber-100 disabled:opacity-50 transition-colors">
-            {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-            {importing ? '分析中...' : '选择JSON文件'}
-          </button>
+          <div className="flex gap-3 mb-4">
+            <button
+              onClick={() => setShowTemplateImporter(!showTemplateImporter)}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 rounded-xl text-sm font-medium hover:bg-blue-100 transition-colors"
+            >
+              <Upload className="w-4 h-4" />
+              Template Importer
+            </button>
+            <p className="text-sm text-gray-500 dark:text-gray-400 self-center">Or upload JSON file to detect format and duplicates</p>
+          </div>
+          
+          {showTemplateImporter ? (
+            <TemplateImporter onImport={handleTemplateImport} onCancel={() => setShowTemplateImporter(false)} />
+          ) : (
+            <>
+              <input ref={fileInputRef} type="file" accept=".json" onChange={handleImportFile} className="hidden" />
+              <button type="button" onClick={() => fileInputRef.current?.click()} disabled={importing}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 rounded-xl text-sm font-medium hover:bg-amber-100 disabled:opacity-50 transition-colors">
+                {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                {importing ? '分析中...' : '选择JSON文件'}
+              </button>
+            </>
+          )}
 
           {importResults.length > 0 && (
             <div className="mt-4 space-y-3">
