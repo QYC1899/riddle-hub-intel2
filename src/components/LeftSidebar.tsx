@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Home, Grid, Heart, BarChart3, Settings, ChevronDown, ChevronRight,
-  BookOpen, Zap, Search, Shuffle, Trophy, LineChart, Clock, FileText, LogIn, LogOut, User, Gamepad2,
+  BookOpen, Zap, Search, Shuffle, Trophy, LineChart, Clock, FileText, LogIn, LogOut, User, Gamepad2, Globe,
 } from 'lucide-react';
 import { getPacks } from '../data/packs';
 import { getAvailableRanges, getPacksByRange } from '../data/jsonLoader';
@@ -45,6 +45,7 @@ export function LeftSidebar() {
     { to: '/stats', label: '统计', icon: LineChart },
     { to: '/achievements', label: '成就', icon: Trophy },
     { to: '/api-docs', label: 'API 文档', icon: FileText },
+    { to: '/api-export', label: 'API 导出', icon: Globe },
     { to: '/settings', label: '设置', icon: Settings },
     { to: '/admin', label: '管理', icon: Settings },
   ];

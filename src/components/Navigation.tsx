@@ -83,6 +83,7 @@ export function Navigation() {
                 { to: '/random', label: '随机挑战' }, { to: '/quiz', label: '挑战模式' }, { to: '/favorites', label: '收藏' },
                 { to: '/progress', label: '学习进度' }, { to: '/stats', label: '统计' },
                 { to: '/achievements', label: '成就' }, { to: '/api-docs', label: 'API文档' },
+                { to: '/api-export', label: 'API 导出' },
                 { to: '/settings', label: '设置' },
               ].map(link => (
                 <button key={link.to} type="button" onClick={() => { navigate(link.to); setIsMobileMenuOpen(false); }}

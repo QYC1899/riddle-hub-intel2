@@ -8,6 +8,7 @@ import bcrypt from 'bcryptjs';
 import type {
   User, Article, Comment, MediaFile,
   Revision, Notification, AnalyticsEvent,
+  ApiKey, ApiKeyLog, Riddle
 } from '../types/index.js';
 
 // ── Users ─────────────────────────────────────────────────────────────────────
@@ -23,9 +24,18 @@ users.set(adminId, {
   displayName: '管理员',
   role: 'admin',
   permissions: ['*'],
+  emailVerified: true,
+  status: 'active',
+  failedLoginAttempts: 0,
   createdAt: new Date(),
   updatedAt: new Date(),
-  isActive: true,
+  lastSeenAt: new Date(),
+  lastLoginAt: new Date(),
+  preferences: {
+    theme: 'system',
+    language: 'zh-CN',
+    timezone: 'Asia/Shanghai',
+  },
 });
 
 // ── Articles ──────────────────────────────────────────────────────────────────
@@ -68,3 +78,36 @@ export const analyticsEvents: AnalyticsEvent[] = [];
 
 // ── Refresh tokens (simple blacklist) ────────────────────────────────────────
 export const revokedTokens = new Set<string>();
+
+// ── API Keys ──────────────────────────────────────────────────────────────────
+export const apiKeys = new Map<string, ApiKey>();
+export const apiKeyLogs: ApiKeyLog[] = [];
+
+// ── Riddles for API v1 ──────────────────────────────────────────────────────────
+export const riddles = new Map<string, Riddle>();
+
+// Seed sample riddles for API v1
+const sampleRiddles = [
+  { id: '0001', question: '二三四五六七八九', answer: '缺衣少食', category: '成语谜', difficulty: 'easy' as const, tags: ['成语', '文字谜'], source: '系统导入' },
+  { id: '0002', question: '什么有钥匙但没有锁？', answer: '钢琴', category: '脑筋急转弯', difficulty: 'easy' as const, tags: ['趣味', '日常'], source: '系统导入' },
+  { id: '0003', question: '什么东西越洗越脏？', answer: '水', category: '脑筋急转弯', difficulty: 'easy' as const, tags: ['趣味', '日常'], source: '系统导入' },
+  { id: '0004', question: '什么字大家看了都说没用？', answer: '没用', category: '文字谜', difficulty: 'medium' as const, tags: ['文字', '趣味'], source: '系统导入' },
+  { id: '0005', question: '什么树在冬天不会落叶？', answer: '常青树', category: '自然谜', difficulty: 'easy' as const, tags: ['自然', '植物'], source: '系统导入' },
+  { id: '0006', question: '什么门人人都不想进去？', answer: '鬼门关', category: '成语谜', difficulty: 'medium' as const, tags: ['成语', '传说'], source: '系统导入' },
+  { id: '0007', question: '什么东西有头没有尾？', answer: '砖头', category: '脑筋急转弯', difficulty: 'medium' as const, tags: ['趣味', '物品'], source: '系统导入' },
+  { id: '0008', question: '什么东西有脚不能走？', answer: '桌子', category: '脑筋急转弯', difficulty: 'easy' as const, tags: ['趣味', '家具'], source: '系统导入' },
+  { id: '0009', question: '什么东西有牙不能咬？', answer: '梳子', category: '脑筋急转弯', difficulty: 'easy' as const, tags: ['趣味', '日常'], source: '系统导入' },
+  { id: '0010', question: '什么东西有眼看不见？', answer: '针', category: '脑筋急转弯', difficulty: 'medium' as const, tags: ['趣味', '物品'], source: '系统导入' },
+];
+
+sampleRiddles.forEach(riddle => {
+  riddles.set(riddle.id, {
+    ...riddle,
+    packId: 'default',
+    packName: '默认题包',
+    viewCount: 0,
+    likeCount: 0,
+    createdAt: new Date(),
+  });
+});
+

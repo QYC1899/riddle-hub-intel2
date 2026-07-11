@@ -85,8 +85,8 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
   const handleSaveTemplate = () => {
     const newTemplate: Template = {
       id: `custom-${Date.now()}`,
-      name: 'Custom Template',
-      description: 'User-defined template',
+      name: '自定义模板',
+      description: '用户定义的模板',
       pattern: template,
       fields: extractFields(template).map(name => ({
         name,
@@ -96,7 +96,7 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
       createdAt: new Date(),
       updatedAt: new Date(),
     };
-    
+
     setSavedTemplates([...savedTemplates, newTemplate]);
     setSelectedTemplateId(newTemplate.id);
   };
@@ -138,7 +138,7 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
       setSelectedTemplateId(importedTemplate.id);
       setTemplate(importedTemplate.pattern);
     } catch (error) {
-      alert('Failed to import template');
+      alert('导入模板失败');
     }
     
     if (e.target) {
@@ -154,8 +154,8 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
             <Upload className="w-5 h-5 text-blue-600 dark:text-blue-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Template Importer</h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">Import questions using custom templates</p>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">模板导入器</h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400">使用自定义模板导入题目</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -163,14 +163,14 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
             onClick={() => setShowTemplateManager(!showTemplateManager)}
             className="px-4 py-2 border border-gray-200 dark:border-gray-600 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
           >
-            {showTemplateManager ? 'Hide Templates' : 'Manage Templates'}
+            {showTemplateManager ? '隐藏模板' : '管理模板'}
           </button>
           {onCancel && (
             <button
               onClick={onCancel}
               className="px-4 py-2 border border-gray-200 dark:border-gray-600 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
             >
-              Cancel
+              取消
             </button>
           )}
         </div>
@@ -180,11 +180,11 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
       {showTemplateManager && (
         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Saved Templates</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">已保存的模板</h2>
             <div className="flex gap-2">
               <label className="inline-flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 rounded-xl text-sm font-medium hover:bg-blue-100 cursor-pointer transition-colors">
                 <Upload className="w-4 h-4" />
-                Import Template
+                导入模板
                 <input type="file" accept=".json" onChange={handleImportTemplate} className="hidden" />
               </label>
             </div>
@@ -248,7 +248,7 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
           <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6">
             <div className="flex items-center gap-3 mb-4">
               <FileText className="w-5 h-5 text-emerald-600" />
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Upload File</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">上传文件</h2>
             </div>
             <input ref={fileInputRef} type="file" accept=".txt,.csv,.tsv,.md,.json" onChange={handleFileUpload} className="hidden" />
             <button
@@ -258,9 +258,9 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
               <div className="flex flex-col items-center gap-2">
                 <Upload className="w-8 h-8 text-gray-400" />
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {fileName || 'Click to upload file'}
+                  {fileName || '点击上传文件'}
                 </p>
-                <p className="text-xs text-gray-400">Supports TXT, CSV, TSV, MD, JSON</p>
+                <p className="text-xs text-gray-400">支持 TXT、CSV、TSV、MD、JSON 格式</p>
               </div>
             </button>
           </div>
@@ -270,7 +270,7 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <Edit className="w-5 h-5 text-blue-600" />
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Template</h2>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">模板</h2>
               </div>
               {selectedTemplateId === 'custom' && (
                 <button
@@ -278,23 +278,23 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
                   className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors"
                 >
                   <Save className="w-4 h-4" />
-                  Save Template
+                  保存模板
                 </button>
               )}
             </div>
             <div className="mb-4">
               <label className="text-xs text-gray-500 dark:text-gray-400 mb-2 block">
-                Use placeholders like {'{question}'}, {'{answer}'}, {'{number}'}, etc.
+                使用占位符，如 {'{question}'}、{'{answer}'}、{'{number}'} 等
               </label>
               <textarea
                 value={template}
                 onChange={handleCustomTemplateChange}
                 className="w-full h-32 px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm font-mono text-gray-900 dark:text-white resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Example: #{number} {question} 答案: {answer}"
+                placeholder="示例：#{number} {question} 答案: {answer}"
               />
             </div>
             <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-              <span>Detected fields:</span>
+              <span>检测到的字段：</span>
               {extractFields(template).map(field => (
                 <span key={field} className="px-2 py-0.5 bg-gray-100 dark:bg-gray-600 rounded-full">
                   {field}
@@ -304,7 +304,7 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
             {isMultiLineTemplate(template) && (
               <div className="mt-2 flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400">
                 <AlertTriangle className="w-4 h-4" />
-                <span>Multi-line template detected</span>
+                <span>检测到多行模板</span>
               </div>
             )}
           </div>
@@ -321,46 +321,46 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
                 ) : (
                   <AlertCircle className="w-5 h-5 text-red-600" />
                 )}
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Validation Summary</h2>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">验证摘要</h2>
               </div>
               <div className="grid grid-cols-3 gap-4 mb-4">
                 <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded-xl">
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{parseResult.records.length}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Total Records</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">总记录数</p>
                 </div>
                 <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-xl">
                   <p className="text-2xl font-bold text-green-600 dark:text-green-400">{parseResult.successCount}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Success</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">成功</p>
                 </div>
                 <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-xl">
                   <p className="text-2xl font-bold text-red-600 dark:text-red-400">{parseResult.failureCount}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Failed</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">失败</p>
                 </div>
               </div>
               {validation && (
                 <div className="space-y-2">
                   {validation.errors.length > 0 && (
                     <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-xl">
-                      <p className="text-sm font-medium text-red-700 dark:text-red-300 mb-1">Errors</p>
+                      <p className="text-sm font-medium text-red-700 dark:text-red-300 mb-1">错误</p>
                       {validation.errors.slice(0, 3).map((error: string, i: number) => (
                         <p key={i} className="text-xs text-red-600 dark:text-red-400">{error}</p>
                       ))}
                       {validation.errors.length > 3 && (
                         <p className="text-xs text-red-600 dark:text-red-400">
-                          +{validation.errors.length - 3} more errors
+                          还有 {validation.errors.length - 3} 个错误
                         </p>
                       )}
                     </div>
                   )}
                   {validation.warnings.length > 0 && (
                     <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl">
-                      <p className="text-sm font-medium text-amber-700 dark:text-amber-300 mb-1">Warnings</p>
+                      <p className="text-sm font-medium text-amber-700 dark:text-amber-300 mb-1">警告</p>
                       {validation.warnings.slice(0, 3).map((warning: string, i: number) => (
                         <p key={i} className="text-xs text-amber-600 dark:text-amber-400">{warning}</p>
                       ))}
                       {validation.warnings.length > 3 && (
                         <p className="text-xs text-amber-600 dark:text-amber-400">
-                          +{validation.warnings.length - 3} more warnings
+                          还有 {validation.warnings.length - 3} 个警告
                         </p>
                       )}
                     </div>
@@ -376,13 +376,13 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
                   <Eye className="w-5 h-5 text-purple-600" />
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Preview</h2>
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">预览</h2>
                 </div>
                 <button
                   onClick={() => setShowPreview(!showPreview)}
                   className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
                 >
-                  {showPreview ? 'Hide' : 'Show'}
+                  {showPreview ? '隐藏' : '显示'}
                 </button>
               </div>
               {showPreview && (
@@ -390,8 +390,8 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
                   <table className="w-full text-sm">
                     <thead className="sticky top-0 bg-gray-50 dark:bg-gray-700">
                       <tr>
-                        <th className="px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-300">Line</th>
-                        <th className="px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-300">Status</th>
+                        <th className="px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-300">行号</th>
+                        <th className="px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-300">状态</th>
                         {extractFields(template).slice(0, 5).map((field: string) => (
                           <th key={field} className="px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-300">
                             {field}
@@ -424,7 +424,7 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
                   </table>
                   {parseResult.records.length > 50 && (
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
-                      Showing 50 of {parseResult.records.length} records
+                      显示 {parseResult.records.length} 条中的前 50 条
                     </p>
                   )}
                 </div>
@@ -442,12 +442,12 @@ export function TemplateImporter({ onImport, onCancel }: TemplateImporterProps) 
               {isParsing ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  Parsing...
+                  解析中...
                 </>
               ) : (
                 <>
                   <Upload className="w-5 h-5" />
-                  Import {parseResult.successCount} Questions
+                  导入 {parseResult.successCount} 道题
                 </>
               )}
             </button>

@@ -1,5 +1,6 @@
-import { fetchPackMetadata, loadRiddlesFromJSON, metadataToPack } from '../data/jsonLoader';
+﻿import { fetchPackMetadata, loadRiddlesFromJSON, metadataToPack } from '../data/jsonLoader';
 import type { Riddle, Pack } from '../types';
+import type { ApiKey, ApiKeyLog, ApiKeyCreationForm, ApiKeyStatus, ApiKeyPermission } from '../types/apiKey';
 
 // Type definitions for new APIs
 interface User {
@@ -74,6 +75,21 @@ function getCache(key: string): any | null {
 
 function clearCache(): void {
   cache.clear();
+}
+
+// Helper functions for API Keys
+function generateRawApiKey(environment: 'live' | 'test'): string {
+  const array = new Uint8Array(32);
+  window.crypto.getRandomValues(array);
+  const secret = Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+  return `rk_${environment}_${secret}`;
+}
+
+async function sha256(message: string): Promise<string> {
+  const msgBuffer = new TextEncoder().encode(message);
+  const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 // API Simulation Layer
@@ -347,7 +363,7 @@ export const api = {
   },
 
   // DELETE /api/upload/:id
-  async deleteUpload(id: string): Promise<boolean> {
+  async deleteUpload(_id: string): Promise<boolean> {
     // Simulated delete
     return true;
   },
@@ -497,13 +513,13 @@ export const api = {
   },
 
   // POST /api/ai/suggest-tags
-  async suggestTags(content: string): Promise<string[]> {
+  async suggestTags(_content: string): Promise<string[]> {
     // Simulated AI tag suggestions
     return ['riddle', 'brain-teaser', 'puzzle'];
   },
 
   // POST /api/ai/duplicate-detection
-  async detectDuplicates(content: string): Promise<Array<{ id: string; similarity: number }>> {
+  async detectDuplicates(_content: string): Promise<Array<{ id: string; similarity: number }>> {
     // Simulated duplicate detection
     return [];
   },
@@ -538,6 +554,344 @@ export const api = {
     const questions = await loadRiddlesFromJSON(randomBook.id);
     const randomQuestion = questions[Math.floor(Math.random() * questions.length)];
     return { question: randomQuestion.question, answer: randomQuestion.answer };
+  },
+
+  // ==================== API KEY MANAGEMENT ====================
+  async createApiKey(data: ApiKeyCreationForm): Promise<{ apiKey: ApiKey; rawKey: string }> {
+    const rawKey = generateRawApiKey(data.environment);
+    const keyHash = await sha256(rawKey);
+    const prefix = `rk_${data.environment}_${rawKey.split('_')[2].substring(0, 4)}`;
+
+    let expiresAt: string | null = null;
+    if (data.expiration !== 'never') {
+      const date = new Date();
+      if (data.expiration === '30') {
+        date.setDate(date.getDate() + 30);
+      } else if (data.expiration === '90') {
+        date.setDate(date.getDate() + 90);
+      } else if (data.expiration === 'custom' && data.customExpirationDate) {
+        expiresAt = new Date(data.customExpirationDate).toISOString();
+      }
+      if (data.expiration !== 'custom') {
+        expiresAt = date.toISOString();
+      }
+    }
+
+    const id = `key_${Math.random().toString(36).substring(2, 10)}`;
+    const apiKey: ApiKey = {
+      id,
+      name: data.name,
+      description: data.description,
+      keyHash,
+      prefix,
+      permissions: data.permissions,
+      environment: data.environment,
+      createdAt: new Date().toISOString(),
+      expiresAt,
+      lastUsed: null,
+      requestCount: 0,
+      status: 'active'
+    };
+
+    const storedKeys = localStorage.getItem('riddle:api_keys');
+    const keys: ApiKey[] = storedKeys ? JSON.parse(storedKeys) : [];
+    keys.push(apiKey);
+    localStorage.setItem('riddle:api_keys', JSON.stringify(keys));
+
+    return { apiKey, rawKey };
+  },
+
+  async getApiKeys(environment?: 'live' | 'test'): Promise<ApiKey[]> {
+    const storedKeys = localStorage.getItem('riddle:api_keys');
+    let keys: ApiKey[] = storedKeys ? JSON.parse(storedKeys) : [];
+    
+    // Check and auto-expire keys
+    const now = new Date();
+    let changed = false;
+    keys = keys.map(k => {
+      if (k.status === 'active' && k.expiresAt && now > new Date(k.expiresAt)) {
+        changed = true;
+        return { ...k, status: 'expired' as const };
+      }
+      return k;
+    });
+
+    if (changed) {
+      localStorage.setItem('riddle:api_keys', JSON.stringify(keys));
+    }
+
+    if (environment) {
+      keys = keys.filter(k => k.environment === environment);
+    }
+    return keys;
+  },
+
+  async updateApiKeyStatus(id: string, status: ApiKeyStatus): Promise<ApiKey | null> {
+    const keys = await this.getApiKeys();
+    const index = keys.findIndex(k => k.id === id);
+    if (index === -1) return null;
+    keys[index].status = status;
+    localStorage.setItem('riddle:api_keys', JSON.stringify(keys));
+    return keys[index];
+  },
+
+  async deleteApiKey(id: string): Promise<boolean> {
+    const keys = await this.getApiKeys();
+    const filtered = keys.filter(k => k.id !== id);
+    localStorage.setItem('riddle:api_keys', JSON.stringify(filtered));
+
+    // Cleanup associated logs
+    const storedLogs = localStorage.getItem('riddle:api_key_logs');
+    if (storedLogs) {
+      const logs: ApiKeyLog[] = JSON.parse(storedLogs);
+      const filteredLogs = logs.filter(l => l.apiKeyId !== id);
+      localStorage.setItem('riddle:api_key_logs', JSON.stringify(filteredLogs));
+    }
+    return true;
+  },
+
+  async regenerateApiKey(id: string): Promise<{ apiKey: ApiKey; rawKey: string } | null> {
+    const keys = await this.getApiKeys();
+    const index = keys.findIndex(k => k.id === id);
+    if (index === -1) return null;
+
+    const key = keys[index];
+    const rawKey = generateRawApiKey(key.environment);
+    const keyHash = await sha256(rawKey);
+    const prefix = `rk_${key.environment}_${rawKey.split('_')[2].substring(0, 4)}`;
+
+    key.keyHash = keyHash;
+    key.prefix = prefix;
+    key.createdAt = new Date().toISOString();
+    key.status = 'active';
+
+    localStorage.setItem('riddle:api_keys', JSON.stringify(keys));
+    return { apiKey: key, rawKey };
+  },
+
+  async getApiKeyLogs(apiKeyId?: string): Promise<ApiKeyLog[]> {
+    const storedLogs = localStorage.getItem('riddle:api_key_logs');
+    let logs: ApiKeyLog[] = storedLogs ? JSON.parse(storedLogs) : [];
+    if (apiKeyId) {
+      logs = logs.filter(l => l.apiKeyId === apiKeyId);
+    }
+    return logs.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  },
+
+  async simulateProtectedRequest(
+    method: string,
+    endpoint: string,
+    headers: Record<string, string>,
+    queryParams?: Record<string, string>
+  ): Promise<{ status: number; headers: Record<string, string>; body: any }> {
+    const startTime = performance.now();
+    let rawKey: string | undefined;
+
+    const authHeader = headers['Authorization'] || headers['authorization'];
+    if (authHeader?.startsWith('Bearer ')) {
+      rawKey = authHeader.substring(7);
+    } else {
+      rawKey = headers['X-API-Key'] || headers['x-api-key'];
+    }
+
+    const simCache: Map<string, { data: any; ts: number }> =
+      (window as any).__riddleApiCache || ((window as any).__riddleApiCache = new Map());
+    const CACHE_TTL = 5 * 60 * 1000;
+    const HOURLY_LIMIT = 100;
+    const DAILY_LIMIT = 1000;
+    const HOURLY_MS = 60 * 60 * 1000;
+    const DAILY_MS = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const cacheKey = `${method}:${endpoint}:${JSON.stringify(queryParams || {})}`;
+
+    const RIDDLES = [
+      { id: '0001', question: 'äºŒä¸‰å››äº”å…­ä¸ƒå…«ä¹', answer: 'ç¼ºè¡£å°‘é£Ÿ', category: 'æˆè¯­è°œ', difficulty: 'hard', tags: ['æˆè¯­', 'æ–‡å­—è°œ'], source: 'Classic' },
+      { id: '0002', question: 'ä»€ä¹ˆåŠ¨ç‰©èµ°è·¯ä¸ç”¨è„šï¼Ÿ', answer: 'è›‡', category: 'åŠ¨ç‰©è°œ', difficulty: 'easy', tags: ['åŠ¨ç‰©', 'å„¿ç«¥'], source: 'Popular' },
+      { id: '0003', question: 'æ²¡æœ‰è…¿å´ä¼šèµ°ï¼Œæ²¡æœ‰å˜´å´ä¼šå“ï¼Œæ²¡æœ‰ç¿…è†€å´ä¼šé£ž', answer: 'æ—¶é—´', category: 'å“²ç†è°œ', difficulty: 'medium', tags: ['å“²ç†', 'ç»å…¸'], source: 'Classic' },
+      { id: '0004', question: 'ä»€ä¹ˆè¶Šæ´—è¶Šè„ï¼Ÿ', answer: 'æ°´', category: 'è¶£å‘³è°œ', difficulty: 'easy', tags: ['è¶£å‘³', 'å„¿ç«¥'], source: 'Popular' },
+      { id: '0005', question: 'ä»€ä¹ˆé—¨æ°¸è¿œå…³ä¸ä¸Šï¼Ÿ', answer: 'çƒé—¨', category: 'è¶£å‘³è°œ', difficulty: 'easy', tags: ['è¶£å‘³', 'ä½“è‚²'], source: 'Popular' },
+      { id: '0006', question: 'ä¸€ä¸ªäººä¸€æ¡è…¿ç«™ç€ï¼Œä¸€ä¸ªäººä¸¤æ¡è…¿åç€ï¼Œä¸€ä¸ªäººä¸‰æ¡è…¿èµ°è·¯', answer: 'çŒ«å¤´é¹°ã€äººã€è€äºº', category: 'é€»è¾‘è°œ', difficulty: 'hard', tags: ['é€»è¾‘', 'æŽ¨ç†'], source: 'Classic' },
+      { id: '0007', question: 'èº«ç©¿ç»¿è¡£è£³ï¼Œè‚šé‡Œæ°´æ±ªæ±ªï¼Œç”Ÿçš„å„¿å­å¤šï¼Œä¸ªä¸ªé»‘è„¸è†›', answer: 'è¥¿ç“œ', category: 'æ¤ç‰©è°œ', difficulty: 'easy', tags: ['æ¤ç‰©', 'æ°´æžœ', 'å„¿ç«¥'], source: 'Classic' },
+      { id: '0008', question: 'éº»å±‹å­ï¼Œçº¢å¸å­ï¼Œé‡Œé¢ä½ä¸ªç™½èƒ–å­', answer: 'èŠ±ç”Ÿ', category: 'æ¤ç‰©è°œ', difficulty: 'easy', tags: ['æ¤ç‰©', 'é£Ÿç‰©'], source: 'Classic' },
+      { id: '0009', question: 'ä¸¤æ£µå°æ ‘åä¸ªå‰ï¼Œä¸é•¿å¶å­ä¸å¼€èŠ±ï¼Œèƒ½å†™ä¼šç®—è¿˜ä¼šç”»', answer: 'æ‰‹', category: 'äººä½“è°œ', difficulty: 'medium', tags: ['äººä½“', 'ç»å…¸'], source: 'Classic' },
+      { id: '0010', question: 'ä¸€å¹´å››å­£ä¸ç©¿è¡£ï¼Œé¢œè‰²ç™½é‡Œå¸¦ç€é»‘', answer: 'æ–‘é©¬', category: 'åŠ¨ç‰©è°œ', difficulty: 'easy', tags: ['åŠ¨ç‰©'], source: 'Popular' },
+      { id: '0011', question: 'ä¸€ç”Ÿéƒ½åœ¨èµ°ï¼Œå´ä»Žä¸ç¦»å®¶', answer: 'æ—¶é’Ÿ', category: 'ç‰©å“è°œ', difficulty: 'medium', tags: ['ç‰©å“', 'å“²ç†'], source: 'Classic' },
+      { id: '0012', question: 'ä»€ä¹ˆä¸œè¥¿æœ‰è€³æœµå´å¬ä¸è§ï¼Ÿ', answer: 'çŽ‰ç±³', category: 'æ¤ç‰©è°œ', difficulty: 'easy', tags: ['æ¤ç‰©', 'è¶£å‘³'], source: 'Popular' },
+      { id: '0013', question: 'ä»€ä¹ˆè¶Šå¤šè¶Šå‡å°‘ï¼Ÿ', answer: 'å¹´é¾„', category: 'å“²ç†è°œ', difficulty: 'medium', tags: ['å“²ç†', 'ç”Ÿæ´»'], source: 'Classic' },
+      { id: '0014', question: 'å‰é¢æ¥äº†ä¸€ç¾¤é¹…ï¼Œæ‰‘é€šæ‰‘é€šè·³ä¸‹æ²³ï¼Œç­‰åˆ°ä¸»äººæ¥å”¤å®ƒï¼Œèº«ä¸Šä¸€æ ¹æ¯›ä¹Ÿæ²¡æœ‰', answer: 'èŠéº»', category: 'æ¤ç‰©è°œ', difficulty: 'hard', tags: ['æ¤ç‰©', 'ç»å…¸'], source: 'Classic' },
+      { id: '0015', question: 'ä»€ä¹ˆå­—è¯»èµ·æ¥æœ€å¤šï¼Ÿ', answer: '"å¤š"å­—', category: 'æ–‡å­—è°œ', difficulty: 'easy', tags: ['æ–‡å­—', 'è¶£å‘³'], source: 'Popular' },
+      { id: '0016', question: 'ç‹ç‹¸ä¸ºä»€ä¹ˆè·‘å¾—å¿«ï¼Ÿ', answer: 'å› ä¸ºè…¿é•¿', category: 'åŠ¨ç‰©è°œ', difficulty: 'easy', tags: ['åŠ¨ç‰©', 'è¶£å‘³', 'å„¿ç«¥'], source: 'Popular' },
+      { id: '0017', question: 'ä¸€åªç‹ç‹¸åœ¨æ£®æž—é‡Œæ‰¾åˆ°äº†ä»€ä¹ˆï¼Ÿ', answer: 'å‡ºè·¯', category: 'åŠ¨ç‰©è°œ', difficulty: 'easy', tags: ['åŠ¨ç‰©', 'è¶£å‘³'], source: 'Popular' },
+      { id: '0018', question: 'ä»€ä¹ˆç‹—ä¸å’¬äººï¼Ÿ', answer: 'çƒ­ç‹—', category: 'è¶£å‘³è°œ', difficulty: 'easy', tags: ['è¶£å‘³', 'é£Ÿç‰©', 'åŠ¨ç‰©'], source: 'Popular' },
+      { id: '0019', question: 'ä»€ä¹ˆè‹¹æžœä¸èƒ½åƒï¼Ÿ', answer: 'Apple æ‰‹æœº', category: 'è¶£å‘³è°œ', difficulty: 'easy', tags: ['è¶£å‘³', 'çŽ°ä»£'], source: 'Modern' },
+      { id: '0020', question: 'ä¸€åŠ ä¸€ä»€ä¹ˆæ—¶å€™ç­‰äºŽä¸‰ï¼Ÿ', answer: 'ç§¤ä¸å‡†çš„æ—¶å€™', category: 'æ•°å­¦è°œ', difficulty: 'medium', tags: ['æ•°å­¦', 'è¶£å‘³'], source: 'Classic' },
+    ];
+
+    const ALL_CATS = ['æˆè¯­è°œ','åŠ¨ç‰©è°œ','å“²ç†è°œ','è¶£å‘³è°œ','æ¤ç‰©è°œ','é€»è¾‘è°œ','äººä½“è°œ','ç‰©å“è°œ','æ–‡å­—è°œ','æ•°å­¦è°œ'];
+
+    const filterRiddles = (p: { q?: string; answer?: string; tag?: string; category?: string; difficulty?: string }) => {
+      let results = [...RIDDLES];
+      if (p.q) {
+        const isExact = p.q.startsWith('"') && p.q.endsWith('"');
+        const term = (isExact ? p.q.slice(1, -1) : p.q).toLowerCase();
+        results = isExact
+          ? results.filter(r => r.question.toLowerCase() === term || r.answer.toLowerCase() === term)
+          : results.filter(r => r.question.toLowerCase().includes(term) || r.answer.toLowerCase().includes(term));
+      }
+      if (p.answer) results = results.filter(r => r.answer.toLowerCase().includes(p.answer!.toLowerCase()));
+      if (p.tag)    results = results.filter(r => r.tags.some(t => t.toLowerCase().includes(p.tag!.toLowerCase())));
+      if (p.category)   results = results.filter(r => r.category.toLowerCase().includes(p.category!.toLowerCase()));
+      if (p.difficulty) results = results.filter(r => r.difficulty === p.difficulty!.toLowerCase());
+      return results;
+    };
+
+    const paginateArr = (items: any[], pg: number, lim: number) => {
+      const total = items.length;
+      return { data: items.slice((pg - 1) * lim, pg * lim), pagination: { page: pg, limit: lim, total, total_pages: Math.ceil(total / lim) } };
+    };
+
+    const logAndReturn = async (status: number, body: any, ak?: ApiKey, extraHeaders?: Record<string, string>) => {
+      const latency = Math.round(performance.now() - startTime);
+      const logEntry: ApiKeyLog = {
+        id: `log_${Math.random().toString(36).substring(2, 10)}`,
+        apiKeyId: ak?.id || 'anonymous', keyName: ak?.name || 'Anonymous',
+        endpoint, method, timestamp: new Date().toISOString(),
+        ip: '192.168.1.' + Math.floor(Math.random() * 254 + 1),
+        status, latency, responseSize: JSON.stringify(body).length
+      };
+      const storedLogs = localStorage.getItem('riddle:api_key_logs');
+      const logs: ApiKeyLog[] = storedLogs ? JSON.parse(storedLogs) : [];
+      logs.push(logEntry);
+      localStorage.setItem('riddle:api_key_logs', JSON.stringify(logs.slice(-500)));
+      if (ak) {
+        const allKeys = await this.getApiKeys();
+        const idx = allKeys.findIndex(k => k.id === ak.id);
+        if (idx !== -1) { allKeys[idx].requestCount += 1; allKeys[idx].lastUsed = new Date().toISOString(); localStorage.setItem('riddle:api_keys', JSON.stringify(allKeys)); }
+      }
+      return { status, headers: { 'Content-Type': 'application/json', 'X-Powered-By': 'RiddleHub-API/1.0', 'Access-Control-Allow-Origin': '*', ...(extraHeaders || {}) }, body };
+    };
+
+    const normalEndpoint = endpoint.split('?')[0].replace(/\/+$/, '');
+
+    if (normalEndpoint === '/health' || normalEndpoint === 'health') {
+      return logAndReturn(200, { status: 'healthy', version: '1.0.0', database: 'connected', timestamp: new Date().toISOString() }, undefined, { 'X-Cache': 'MISS' });
+    }
+    if (normalEndpoint === '/' || normalEndpoint === '') {
+      return logAndReturn(200, { name: 'Riddle Hub API', version: '1.0.0', authentication: 'API Key', endpoints: { search: '/api/v1/search', riddles: '/api/v1/riddles', categories: '/api/v1/categories', stats: '/api/v1/stats' } }, undefined, { 'X-Cache': 'MISS' });
+    }
+
+    if (!rawKey) {
+      return logAndReturn(401, { error: { code: 'MISSING_API_KEY', message: 'Authentication required. Provide an API key via X-API-Key or Authorization Bearer.' } });
+    }
+
+    const allKeys = await this.getApiKeys();
+    const hash = await sha256(rawKey);
+    const apiKey = allKeys.find(k => k.keyHash === hash);
+    if (!apiKey)                      return logAndReturn(401, { error: { code: 'INVALID_API_KEY',   message: 'API key is invalid.' } });
+    if (apiKey.status === 'disabled') return logAndReturn(403, { error: { code: 'API_KEY_DISABLED', message: 'API key is disabled.' } }, apiKey);
+    if (apiKey.status === 'expired')  return logAndReturn(403, { error: { code: 'API_KEY_EXPIRED',  message: 'API key has expired.' } }, apiKey);
+
+    const rlStoreRaw = sessionStorage.getItem('riddle:api_rl_v2');
+    const rlStore: Record<string, { hCount: number; hReset: number; dCount: number; dReset: number }> = rlStoreRaw ? JSON.parse(rlStoreRaw) : {};
+    let rl = rlStore[apiKey.id] || { hCount: 0, hReset: now + HOURLY_MS, dCount: 0, dReset: now + DAILY_MS };
+    if (now > rl.hReset) { rl.hCount = 0; rl.hReset = now + HOURLY_MS; }
+    if (now > rl.dReset) { rl.dCount = 0; rl.dReset = now + DAILY_MS; }
+    const rlHeaders = {
+      'X-RateLimit-Limit-Hour':    String(HOURLY_LIMIT),
+      'X-RateLimit-Remaining-Hour':String(Math.max(0, HOURLY_LIMIT - rl.hCount - 1)),
+      'X-RateLimit-Reset-Hour':    String(Math.ceil(rl.hReset / 1000)),
+      'X-RateLimit-Limit-Day':     String(DAILY_LIMIT),
+      'X-RateLimit-Remaining-Day': String(Math.max(0, DAILY_LIMIT - rl.dCount - 1)),
+      'X-RateLimit-Reset-Day':     String(Math.ceil(rl.dReset / 1000)),
+    };
+    if (rl.hCount >= HOURLY_LIMIT) { rlStore[apiKey.id] = rl; sessionStorage.setItem('riddle:api_rl_v2', JSON.stringify(rlStore)); return logAndReturn(429, { error: { code: 'RATE_LIMIT_EXCEEDED', message: `Hourly limit of ${HOURLY_LIMIT} exceeded.` } }, apiKey, rlHeaders); }
+    if (rl.dCount >= DAILY_LIMIT)  { rlStore[apiKey.id] = rl; sessionStorage.setItem('riddle:api_rl_v2', JSON.stringify(rlStore)); return logAndReturn(429, { error: { code: 'RATE_LIMIT_EXCEEDED', message: `Daily limit of ${DAILY_LIMIT} exceeded.` } }, apiKey, rlHeaders); }
+    rl.hCount += 1; rl.dCount += 1; rlStore[apiKey.id] = rl;
+    sessionStorage.setItem('riddle:api_rl_v2', JSON.stringify(rlStore));
+
+    const requirePerm = (perm: ApiKeyPermission): { error: { code: string; message: string } } | null =>
+      apiKey.permissions.includes(perm) ? null : { error: { code: 'INSUFFICIENT_PERMISSIONS', message: `This key lacks permission: ${perm}` } };
+
+    const tryCache = () => { const c = simCache.get(cacheKey); return (c && now - c.ts < CACHE_TTL) ? c.data : null; };
+
+    const qp = queryParams || {};
+    const page = Math.max(1, parseInt(qp.page || '1'));
+    const limit = Math.min(100, Math.max(1, parseInt(qp.limit || '20')));
+
+    if (normalEndpoint.endsWith('/search')) {
+      const pErr = requirePerm('read:questions'); if (pErr) return logAndReturn(403, pErr, apiKey, rlHeaders);
+      const cached = tryCache(); const xCache = cached ? 'HIT' : 'MISS'; let resp: any;
+      if (cached) { resp = cached; } else {
+        const filtered = filterRiddles({ q: qp.q, answer: qp.answer, tag: qp.tag, category: qp.category, difficulty: qp.difficulty });
+        const paged = paginateArr(filtered, page, limit);
+        resp = { success: true, query: qp.q || null, filters: { answer: qp.answer, tag: qp.tag, category: qp.category, difficulty: qp.difficulty }, results: paged.data, pagination: paged.pagination };
+        simCache.set(cacheKey, { data: resp, ts: now });
+      }
+      return logAndReturn(200, resp, apiKey, { ...rlHeaders, 'X-Cache': xCache });
+    }
+
+    if (normalEndpoint.endsWith('/random')) {
+      const pErr = requirePerm('read:questions'); if (pErr) return logAndReturn(403, pErr, apiKey, rlHeaders);
+      const limitN = Math.min(50, Math.max(1, parseInt(qp.limit || '1')));
+      const filtered = filterRiddles({ category: qp.category, difficulty: qp.difficulty });
+      if (!filtered.length) return logAndReturn(404, { error: { code: 'NOT_FOUND', message: 'No riddles match the filters.' } }, apiKey, rlHeaders);
+      const shuffled = [...filtered].sort(() => Math.random() - 0.5).slice(0, limitN);
+      return logAndReturn(200, { success: true, data: limitN === 1 ? shuffled[0] : shuffled }, apiKey, { ...rlHeaders, 'X-Cache': 'MISS' });
+    }
+
+    const riddleIdMatch = normalEndpoint.match(/\/api\/v1\/riddles\/([^/]+)$/);
+    if (riddleIdMatch) {
+      const pErr = requirePerm('read:questions'); if (pErr) return logAndReturn(403, pErr, apiKey, rlHeaders);
+      const riddle = RIDDLES.find(r => r.id === riddleIdMatch[1]);
+      if (!riddle) return logAndReturn(404, { error: { code: 'NOT_FOUND', message: `Riddle '${riddleIdMatch[1]}' not found.` } }, apiKey, rlHeaders);
+      return logAndReturn(200, { success: true, data: { id: riddle.id, question: riddle.question, answer: riddle.answer, metadata: { category: riddle.category, difficulty: riddle.difficulty, tags: riddle.tags, source: riddle.source } } }, apiKey, { ...rlHeaders, 'X-Cache': 'MISS' });
+    }
+
+    if (normalEndpoint.endsWith('/riddles')) {
+      const pErr = requirePerm('read:questions'); if (pErr) return logAndReturn(403, pErr, apiKey, rlHeaders);
+      const cached = tryCache(); const xCache = cached ? 'HIT' : 'MISS'; let resp: any;
+      if (cached) { resp = cached; } else {
+        const filtered = filterRiddles({ category: qp.category, difficulty: qp.difficulty });
+        const paged = paginateArr(filtered, page, limit);
+        resp = { success: true, data: paged.data, pagination: paged.pagination };
+        simCache.set(cacheKey, { data: resp, ts: now });
+      }
+      return logAndReturn(200, resp, apiKey, { ...rlHeaders, 'X-Cache': xCache });
+    }
+
+    const catNameMatch = normalEndpoint.match(/\/api\/v1\/categories\/([^/]+)$/);
+    if (catNameMatch) {
+      const pErr = requirePerm('read:categories'); if (pErr) return logAndReturn(403, pErr, apiKey, rlHeaders);
+      const name = decodeURIComponent(catNameMatch[1]).toLowerCase();
+      const questions = RIDDLES.filter(r => r.category.toLowerCase().includes(name));
+      if (!questions.length) return logAndReturn(404, { error: { code: 'NOT_FOUND', message: `Category '${catNameMatch[1]}' not found.` } }, apiKey, rlHeaders);
+      const paged = paginateArr(questions, page, limit);
+      return logAndReturn(200, { success: true, data: { category: catNameMatch[1], count: questions.length, questions: paged.data, pagination: paged.pagination } }, apiKey, { ...rlHeaders, 'X-Cache': 'MISS' });
+    }
+
+    if (normalEndpoint.endsWith('/categories')) {
+      const pErr = requirePerm('read:categories'); if (pErr) return logAndReturn(403, pErr, apiKey, rlHeaders);
+      const cached = tryCache(); const xCache = cached ? 'HIT' : 'MISS'; let resp: any;
+      if (cached) { resp = cached; } else {
+        resp = { success: true, data: ALL_CATS.map(cat => ({ name: cat, count: RIDDLES.filter(r => r.category === cat).length })) };
+        simCache.set(cacheKey, { data: resp, ts: now });
+      }
+      return logAndReturn(200, resp, apiKey, { ...rlHeaders, 'X-Cache': xCache });
+    }
+
+    if (normalEndpoint.endsWith('/stats')) {
+      const pErr = requirePerm('read:questions'); if (pErr) return logAndReturn(403, pErr, apiKey, rlHeaders);
+      const cached = tryCache(); const xCache = cached ? 'HIT' : 'MISS'; let resp: any;
+      if (cached) { resp = cached; } else {
+        const catCounts: Record<string, number> = {}; const diffCounts: Record<string, number> = {};
+        RIDDLES.forEach(r => { catCounts[r.category] = (catCounts[r.category] || 0) + 1; diffCounts[r.difficulty] = (diffCounts[r.difficulty] || 0) + 1; });
+        resp = { success: true, data: { total_questions: RIDDLES.length, categories: ALL_CATS.length, category_breakdown: catCounts, difficulty_breakdown: diffCounts, languages: ['Chinese', 'English'], rate_limits: { hourly: HOURLY_LIMIT, daily: DAILY_LIMIT }, api_version: '1.0.0', last_updated: '2026-07-08' } };
+        simCache.set(cacheKey, { data: resp, ts: now });
+      }
+      return logAndReturn(200, resp, apiKey, { ...rlHeaders, 'X-Cache': xCache });
+    }
+
+    return logAndReturn(404, { error: { code: 'NOT_FOUND', message: `Endpoint '${normalEndpoint}' not found.` } }, apiKey, rlHeaders);
   },
 };
 

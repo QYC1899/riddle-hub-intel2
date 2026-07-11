@@ -20,6 +20,7 @@ import { AchievementsPage } from './pages/AchievementsPage';
 import { StatsPage } from './pages/StatsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ApiDocsPage } from './pages/ApiDocsPage';
+import { ApiExportPage } from './pages/ApiExportPage';
 import { AchievementToast } from './components/AchievementToast';
 
 function App() {
@@ -49,6 +50,7 @@ function App() {
                     <Route path="/stats" element={<StatsPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                     <Route path="/api-docs" element={<ApiDocsPage />} />
+                    <Route path="/api-export" element={<ApiExportPage />} />
                   </Routes>
                 </HashRouter>
               </SearchProvider>
