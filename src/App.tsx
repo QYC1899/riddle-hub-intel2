@@ -1,6 +1,6 @@
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider } from './contexts/AuthContext';
 import { ProgressProvider } from './context/ProgressContext';
 import { SearchProvider } from './context/SearchContext';
 import { StatsProvider } from './context/StatsContext';
@@ -21,6 +21,13 @@ import { StatsPage } from './pages/StatsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ApiDocsPage } from './pages/ApiDocsPage';
 import { ApiExportPage } from './pages/ApiExportPage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { UnauthorizedPage } from './pages/UnauthorizedPage';
+import { ChangelogPage } from './pages/ChangelogPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { ProtectedRoute } from './components/ProtectedRoute';
 import { AchievementToast } from './components/AchievementToast';
 
 function App() {
@@ -42,7 +49,7 @@ function App() {
                     <Route path="/tag/:tag" element={<CategoryPage mode="tag" />} />
                     <Route path="/favorites" element={<FavoritesPage />} />
                     <Route path="/progress" element={<ProgressPage />} />
-                    <Route path="/admin" element={<AdminPage />} />
+                    <Route path="/admin" element={<ProtectedRoute requiredRoles={['admin', 'moderator']}><AdminPage /></ProtectedRoute>} />
                     <Route path="/search" element={<SearchPage />} />
                     <Route path="/random" element={<RandomChallengePage />} />
                     <Route path="/quiz" element={<QuizPage />} />
@@ -51,6 +58,12 @@ function App() {
                     <Route path="/settings" element={<SettingsPage />} />
                     <Route path="/api-docs" element={<ApiDocsPage />} />
                     <Route path="/api-export" element={<ApiExportPage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+                    <Route path="/changelog" element={<ChangelogPage />} />
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/unauthorized" element={<UnauthorizedPage />} />
                   </Routes>
                 </HashRouter>
               </SearchProvider>

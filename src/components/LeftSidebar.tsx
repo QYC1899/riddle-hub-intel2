@@ -8,14 +8,14 @@ import { getPacks } from '../data/packs';
 import { getAvailableRanges, getPacksByRange } from '../data/jsonLoader';
 import { useProgress } from '../context/ProgressContext';
 import { useStats } from '../context/StatsContext';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../contexts/AuthContext';
 
 export function LeftSidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { getFavoritesCount } = useProgress();
   const { streak } = useStats();
-  const { user, signOut } = useAuth();
+  const { user, logout } = useAuth();
   const [packs, setPacks] = useState<any[]>([]);
   const [showRanges, setShowRanges] = useState<Record<string, boolean>>({});
 
@@ -98,11 +98,11 @@ export function LeftSidebar() {
           <div className="space-y-2">
             <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg">
               <User className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-              <span className="text-sm font-medium text-gray-900 dark:text-white truncate">{user.name}</span>
+              <span className="text-sm font-medium text-gray-900 dark:text-white truncate">{user.displayName}</span>
             </div>
             <button
               type="button"
-              onClick={() => signOut()}
+              onClick={() => logout()}
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
               <LogOut className="w-4 h-4" />
@@ -110,14 +110,24 @@ export function LeftSidebar() {
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => navigate('/login')}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-          >
-            <LogIn className="w-4 h-4" />
-            <span>登录</span>
-          </button>
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            >
+              <LogIn className="w-4 h-4" />
+              <span>登录</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/register')}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            >
+              <User className="w-4 h-4" />
+              <span>注册</span>
+            </button>
+          </div>
         )}
       </div>
 

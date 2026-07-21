@@ -1,12 +1,13 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Search, Moon, Sun, Menu, X, Home, Grid, Heart, BarChart3, Shuffle, Gamepad2 } from 'lucide-react';
+import { Search, Palette, Menu, X, Home, Grid, Heart, BarChart3, Shuffle, Gamepad2, LayoutDashboard } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useSearch } from '../context/SearchContext';
 import { SearchModal } from './SearchModal';
+import { TimezoneClock } from './TimezoneClock';
 
 export function Navigation() {
-  const { theme, toggleTheme } = useTheme();
+  useTheme();
   const { isOpen: isSearchOpen, open: openSearch, close: closeSearch } = useSearch();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -34,7 +35,8 @@ export function Navigation() {
 
   return (
     <>
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm">
+      <nav className="fixed top-0 left-0 right-0 z-50 border-b shadow-sm"
+        style={{ background: 'var(--bg-nav)', borderColor: 'var(--border)' }}>
         <div className="max-w-full mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             <NavLink to="/" className="flex items-center gap-2 group">
@@ -45,6 +47,8 @@ export function Navigation() {
             </NavLink>
 
             <div className="flex items-center gap-2">
+              <TimezoneClock />
+
               <button onClick={openSearch}
                 className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-gray-500 dark:text-gray-400"
               >
@@ -61,11 +65,19 @@ export function Navigation() {
                 <Search className="w-5 h-5" />
               </button>
 
-              <button onClick={toggleTheme}
-                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300"
-                aria-label="切换主题"
+              <button onClick={() => navigate('/dashboard')} title="仪表板"
+                className="hidden sm:flex p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300"
               >
-                {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+                <LayoutDashboard className="w-5 h-5" />
+              </button>
+
+              <button onClick={() => navigate('/settings')}
+                className="p-2 rounded-lg transition-colors"
+                style={{ color: 'var(--accent-2)' }}
+                aria-label="主题设置"
+                title="选择主题"
+              >
+                <Palette className="w-5 h-5" />
               </button>
 
               <button onClick={() => setIsMobileMenuOpen(o => !o)}
@@ -82,6 +94,7 @@ export function Navigation() {
                 { to: '/', label: '首页' }, { to: '/packs', label: '题库' }, { to: '/search', label: '搜索' },
                 { to: '/random', label: '随机挑战' }, { to: '/quiz', label: '挑战模式' }, { to: '/favorites', label: '收藏' },
                 { to: '/progress', label: '学习进度' }, { to: '/stats', label: '统计' },
+                { to: '/dashboard', label: '仪表板' },
                 { to: '/achievements', label: '成就' }, { to: '/api-docs', label: 'API文档' },
                 { to: '/api-export', label: 'API 导出' },
                 { to: '/settings', label: '设置' },

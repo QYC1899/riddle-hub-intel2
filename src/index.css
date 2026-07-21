@@ -4,27 +4,51 @@
 
 @layer base {
   :root {
-    color-scheme: light;
-  }
-
-  .dark {
     color-scheme: dark;
+    /* Default theme vars (暗夜紫) — overridden by ThemeContext at runtime */
+    --bg-base:        #0f0e1a;
+    --bg-card:        #1a1830;
+    --bg-nav:         #161428;
+    --border:         #2e2a4a;
+    --text-primary:   #f0eeff;
+    --text-secondary: #a89ec9;
+    --accent:         #7c3aed;
+    --accent-2:       #a78bfa;
   }
 
   html {
     scroll-behavior: smooth;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
   }
 
   body {
     @apply antialiased;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
   }
+
+  /* Theme-aware overrides for Tailwind dark: utilities */
+  .dark body                       { background-color: var(--bg-base); }
+  .dark .bg-gray-900               { background-color: var(--bg-base) !important; }
+  .dark .bg-gray-800               { background-color: var(--bg-card) !important; }
+  .dark .bg-gray-700               { background-color: color-mix(in srgb, var(--bg-card) 70%, var(--bg-base)) !important; }
+  .dark .border-gray-700           { border-color: var(--border) !important; }
+  .dark .text-white                { color: var(--text-primary) !important; }
+  .dark .text-gray-300             { color: var(--text-secondary) !important; }
+  .dark .text-gray-400             { color: var(--text-secondary) !important; }
+  .dark .text-blue-400             { color: var(--accent-2) !important; }
+  .dark .text-blue-600             { color: var(--accent) !important; }
+  .dark .bg-blue-600               { background-color: var(--accent) !important; }
+  .dark .hover\:bg-gray-700:hover  { background-color: color-mix(in srgb, var(--bg-card) 80%, var(--accent) 20%) !important; }
+  .dark .hover\:text-blue-400:hover{ color: var(--accent-2) !important; }
 
   * {
     @apply border-gray-200;
   }
 
   .dark * {
-    @apply border-gray-700;
+    border-color: var(--border);
   }
 }
 

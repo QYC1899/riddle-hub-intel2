@@ -55,13 +55,10 @@ export interface Riddle {
   question: string;
   answer: string;
   category: string;
-  difficulty: 'easy' | 'medium' | 'hard';
-  tags: string[];
-  packId: string;
-  packName: string;
-  viewCount: number;
-  likeCount: number;
+  source: string; // pack title
+  difficulty?: string;
   createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface Comment {
@@ -187,8 +184,6 @@ export interface ApiV1Riddle {
   question: string;
   answer: string;
   category: string;
-  difficulty: 'easy' | 'medium' | 'hard';
-  tags: string[];
   source: string;
   createdAt: string;
   updatedAt: string;

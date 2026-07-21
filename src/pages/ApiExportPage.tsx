@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Layout } from '../components/Layout';
 import { api } from '../lib/api';
+import { useAuth } from '../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import type { ApiKey, ApiKeyLog, ApiKeyPermission, ApiKeyStatus } from '../types/apiKey';
-import {
-  Key, Plus, Copy, Check, Trash2, Shield, Globe, Activity,
+import { Lock, LogIn, Key, Plus, Copy, Check, Trash2, Shield, Globe, Activity,
   AlertCircle, Eye, EyeOff, RefreshCw, Loader2, Send, Terminal, Clock,
-  Info, Database
-} from 'lucide-react';
+  Info, Database } from 'lucide-react';
 
 export function ApiExportPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
   // Mode / environment: live vs test
   const [environment, setEnvironment] = useState<'live' | 'test'>('live');
 
@@ -51,7 +54,7 @@ export function ApiExportPage() {
 
   useEffect(() => {
     loadData();
-  }, [environment]);
+  }, [environment, user?.id]);
 
   const loadData = async () => {
     setLoading(true);
@@ -237,6 +240,35 @@ export function ApiExportPage() {
 
   return (
     <Layout>
+      {!user ? (
+        /* ── Login gate ── */
+        <div className="min-h-[60vh] flex items-center justify-center">
+          <div className="text-center max-w-sm mx-auto px-6 py-12 rounded-2xl"
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+            <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5"
+              style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
+                       border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)' }}>
+              <Lock className="w-7 h-7" style={{ color: 'var(--accent)' }} />
+            </div>
+            <h2 className="text-xl font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
+              需要登录
+            </h2>
+            <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>
+              请先登录您的账号，才能创建和管理 API 密钥。
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all"
+              style={{ background: 'var(--accent)', color: '#fff' }}
+            >
+              <LogIn className="w-4 h-4" />
+              前往登录
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
       <div className="max-w-6xl mx-auto pb-12">
         
         {/* Page Header */}
@@ -958,6 +990,9 @@ export function ApiExportPage() {
             </div>
           </div>
         </div>
+      )}
+
+      </>
       )}
 
     </Layout>

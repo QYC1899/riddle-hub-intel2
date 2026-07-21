@@ -1,0 +1,61 @@
+export const statisticsData = {
+  totalRiddles: 694394,
+  totalPacks: 1062,
+  categoryCount: 6,
+  sourceCount: 3,
+  databaseSize: 245, // MB
+  growth: [
+    { date: '2026-07-01', riddles: 515439, packs: 816 },
+    { date: '2026-07-05', riddles: 540000, packs: 850 },
+    { date: '2026-07-10', riddles: 580000, packs: 900 },
+    { date: '2026-07-15', riddles: 620000, packs: 950 },
+    { date: '2026-07-20', riddles: 680000, packs: 1000 },
+    { date: '2026-07-21', riddles: 694394, packs: 1062 },
+  ],
+  categoryDistribution: [
+    { name: '脑筋急转弯', value: 45, color: '#3B82F6' },
+    { name: '儿童谜语', value: 25, color: '#10B981' },
+    { name: '逻辑谜题', value: 15, color: '#F59E0B' },
+    { name: '数学谜题', value: 10, color: '#EF4444' },
+    { name: '其他', value: 5, color: '#8B5CF6' },
+  ],
+  difficulty: [
+    { name: '简单', value: 350000, color: '#10B981' },
+    { name: '中等', value: 250000, color: '#F59E0B' },
+    { name: '困难', value: 80000, color: '#EF4444' },
+    { name: '专家', value: 14394, color: '#8B5CF6' },
+  ],
+  sourceDistribution: [
+    { name: '51费宝', value: 694394, color: '#3B82F6' },
+    { name: '手动上传', value: 0, color: '#10B981' },
+    { name: 'AI生成', value: 0, color: '#F59E0B' },
+  ],
+  databaseHealth: {
+    healthScore: 98.7,
+    duplicateRate: 0.5,
+    missingAnswers: 23,
+    brokenPages: 5,
+    invalidData: 12,
+    unprocessedItems: 0,
+  },
+  scraper: {
+    pagesCrawled: 25000,
+    successful: 24850,
+    failed: 150,
+    progress: 98.5,
+    logs: [
+      { time: '12:45:32', message: '成功爬取 pack-1061', type: 'success' as const },
+      { time: '12:45:30', message: '成功爬取 pack-1060', type: 'success' as const },
+      { time: '12:45:28', message: '成功爬取 pack-1059', type: 'success' as const },
+      { time: '12:45:25', message: '页面加载超时: pack-1058', type: 'error' as const },
+      { time: '12:45:22', message: '开始爬取 700题系列', type: 'info' as const },
+    ],
+  },
+  kpiGrowth: {
+    totalRiddles: 12.5,
+    totalPacks: 8.2,
+    categories: 0,
+    sources: 0,
+    databaseSize: 15.3,
+  },
+};

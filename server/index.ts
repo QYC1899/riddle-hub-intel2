@@ -6,6 +6,7 @@ import authRoutes from './routes/auth.js';
 import apiKeyRoutes from './routes/apiKeys.js';
 import apiV1Routes from './routes/apiV1.js';
 import publicApiRoutes from './routes/publicApi.js';
+import sudokuRoutes from './routes/sudoku.js';
 
 // Set default encoding to UTF-8
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
@@ -34,6 +35,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/api-keys', apiKeyRoutes);
 app.use('/api/v1', apiV1Routes);
 app.use('/api/public', publicApiRoutes);
+app.use('/api/sudoku', sudokuRoutes);
 
 // Health check endpoint (no auth required)
 app.get('/health', (req, res) => {

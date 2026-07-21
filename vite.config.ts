@@ -14,9 +14,11 @@ export default defineConfig({
     },
   },
   assetsInclude: ['**/*.md'],
+  publicDir: 'dist',
   server: {
-    host: "127.0.0.1",
-    port: 5173,
+    host: true,
+    port: 5174,
+    strictPort: false,
     watch: {
       ignored: ['!**/riddles/**'],
     },

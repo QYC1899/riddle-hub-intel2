@@ -1,4 +1,4 @@
-# 🧠 Riddle Hub Intel 2
+ # 🧠 Riddle Hub Intel 2
 
 A modern web platform for exploring, searching, and discovering thousands of brain teasers, riddles, and puzzle questions.
 
@@ -148,6 +148,10 @@ dist
 
 Import the repository and deploy automatically.
 
+### Source
+
+The question source is fetched from 51Feibao (51费宝). All trademarks and credits are given to them.
+
 ---
 
 ## 🤝 Contributing
@@ -174,7 +178,3 @@ This project is licensed under the MIT License.
 
 GitHub:
 https://github.com/QYC1899
-
----
-
-> "Every riddle hides a pattern. Every solution reveals a new way of thinking."

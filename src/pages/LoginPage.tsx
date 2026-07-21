@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Layout } from '../components/Layout';
-import { Mail, Lock, Eye, EyeOff, CheckCircle, AlertCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 
 export function LoginPage() {
+  const { login } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -18,29 +20,13 @@ export function LoginPage() {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:3000/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: formData.email,
-          password: formData.password,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        localStorage.setItem('token', data.data.token);
-        localStorage.setItem('user', JSON.stringify(data.data.user));
-        
-        // Redirect to dashboard or home
-        const redirectUrl = new URLSearchParams(window.location.search).get('redirect') || '/';
-        window.location.href = redirectUrl;
-      } else {
-        setError(data.error || '登录失败');
-      }
+      await login(formData.email, formData.password);
+      
+      // Redirect to dashboard or home
+      const redirectUrl = new URLSearchParams(window.location.search).get('redirect') || '/';
+      window.location.href = redirectUrl;
     } catch (err) {
-      setError('网络错误，请稍后重试');
+      setError(err instanceof Error ? err.message : '登录失败');
     } finally {
       setLoading(false);
     }
@@ -130,9 +116,13 @@ export function LoginPage() {
 
           <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
             还没有账户？{' '}
-            <a href="/register" className="text-blue-600 hover:underline font-medium">
+            <button
+              type="button"
+              onClick={() => window.location.href = '/register'}
+              className="text-blue-600 hover:underline font-medium"
+            >
               注册
-            </a>
+            </button>
           </p>
         </div>
       </div>

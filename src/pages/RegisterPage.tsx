@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Layout } from '../components/Layout';
 import { User, Mail, Lock, Eye, EyeOff, CheckCircle, AlertCircle } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 
 interface PasswordStrength {
   score: number;
@@ -8,6 +9,7 @@ interface PasswordStrength {
 }
 
 export function RegisterPage() {
+  const { register } = useAuth();
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -72,31 +74,41 @@ export function RegisterPage() {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:3000/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: formData.username,
-          email: formData.email,
-          password: formData.password,
-          displayName: formData.displayName || formData.username,
-        }),
+      console.log('Attempting registration with:', {
+        username: formData.username,
+        email: formData.email,
+        displayName: formData.displayName || formData.username,
       });
-
-      const data = await response.json();
-
-      if (data.success) {
-        localStorage.setItem('token', data.data.token);
-        localStorage.setItem('user', JSON.stringify(data.data.user));
-        setSuccess(true);
-        setTimeout(() => {
-          window.location.href = '/';
-        }, 2000);
-      } else {
-        setError(data.error || '注册失败');
-      }
+      
+      await register(
+        formData.username,
+        formData.email,
+        formData.password,
+        formData.displayName || formData.username
+      );
+      setSuccess(true);
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 2000);
     } catch (err) {
-      setError('网络错误，请稍后重试');
+      console.error('Registration error:', err);
+      let errorMessage = '注册失败';
+      
+      if (err instanceof Error) {
+        errorMessage = err.message;
+        // Try to parse validation errors
+        if (errorMessage.includes('Password too weak')) {
+          errorMessage = '密码强度不足：需要包含大小写字母、数字和特殊字符';
+        } else if (errorMessage.includes('Email already registered')) {
+          errorMessage = '该邮箱已被注册';
+        } else if (errorMessage.includes('Username taken')) {
+          errorMessage = '该用户名已被使用';
+        } else if (errorMessage.includes('Validation failed')) {
+          errorMessage = '输入验证失败，请检查输入格式';
+        }
+      }
+      
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -286,9 +298,13 @@ export function RegisterPage() {
 
           <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
             已有账户？{' '}
-            <a href="/login" className="text-blue-600 hover:underline font-medium">
+            <button
+              type="button"
+              onClick={() => window.location.href = '/login'}
+              className="text-blue-600 hover:underline font-medium"
+            >
               登录
-            </a>
+            </button>
           </p>
         </div>
       </div>

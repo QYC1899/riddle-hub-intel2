@@ -1,4 +1,4 @@
-﻿import { fetchPackMetadata, loadRiddlesFromJSON, metadataToPack } from '../data/jsonLoader';
+import { fetchPackMetadata, loadRiddlesFromJSON, metadataToPack } from '../data/jsonLoader';
 import type { Riddle, Pack } from '../types';
 import type { ApiKey, ApiKeyLog, ApiKeyCreationForm, ApiKeyStatus, ApiKeyPermission } from '../types/apiKey';
 
@@ -77,6 +77,27 @@ function clearCache(): void {
   cache.clear();
 }
 
+// -- User-scoped API key storage ----------------------------------------------
+// Keys are namespaced per user so that logging out hides another user's keys,
+// and logging in restores only the current user's keys.
+
+// Bootstrap: read stored user immediately so storage key is correct
+// before AuthContext has a chance to call setUserId().
+let _currentUserId: string | null = (() => {
+  try {
+    const stored = localStorage.getItem('user');
+    if (stored) return (JSON.parse(stored) as { id?: string })?.id ?? null;
+  } catch { /* ignore */ }
+  return null;
+})();
+
+function apiKeysStorageKey(): string {
+  return _currentUserId ? `riddle:api_keys:${_currentUserId}` : 'riddle:api_keys:guest';
+}
+function apiKeyLogsStorageKey(): string {
+  return _currentUserId ? `riddle:api_key_logs:${_currentUserId}` : 'riddle:api_key_logs:guest';
+}
+
 // Helper functions for API Keys
 function generateRawApiKey(environment: 'live' | 'test'): string {
   const array = new Uint8Array(32);
@@ -94,6 +115,18 @@ async function sha256(message: string): Promise<string> {
 
 // API Simulation Layer
 export const api = {
+
+  // -- Auth helpers (call these from AuthContext) ---------------------------
+  setUserId(userId: string): void {
+    _currentUserId = userId;
+    clearCache();
+  },
+
+  clearUserId(): void {
+    _currentUserId = null;
+    clearCache();
+  },
+
   // GET /api/books
   async getBooks(): Promise<Pack[]> {
     const cacheKey = 'books';
@@ -213,9 +246,9 @@ export const api = {
 
     // Default users
     const users: User[] = [
-      { id: '1', name: '管理员', email: 'admin@example.com', role: 'admin', createdAt: '2024-01-01' },
-      { id: '2', name: '编辑', email: 'editor@example.com', role: 'editor', createdAt: '2024-01-02' },
-      { id: '3', name: '用户', email: 'user@example.com', role: 'user', createdAt: '2024-01-03' },
+      { id: '1', name: '???', email: 'admin@example.com', role: 'admin', createdAt: '2024-01-01' },
+      { id: '2', name: '??', email: 'editor@example.com', role: 'editor', createdAt: '2024-01-02' },
+      { id: '3', name: '??', email: 'user@example.com', role: 'user', createdAt: '2024-01-03' },
     ];
     localStorage.setItem('riddle:users', JSON.stringify(users));
     setCache(cacheKey, users);
@@ -268,11 +301,11 @@ export const api = {
       {
         id: '1',
         slug: 'what-has-keys-but-no-locks',
-        title: '什么有钥匙但没有锁？',
-        content: '钢琴有钥匙但没有锁...',
-        category: '谜题',
-        tags: ['谜题', '经典'],
-        author: '管理员',
+        title: '??????????',
+        content: '?????????...',
+        category: '??',
+        tags: ['??', '??'],
+        author: '???',
         createdAt: '2024-01-01',
         updatedAt: '2024-01-01',
       },
@@ -453,8 +486,8 @@ export const api = {
       {
         id: '1',
         type: 'announcement',
-        title: '欢迎',
-        message: '欢迎使用脑筋急转弯大全！',
+        title: '??',
+        message: '???????????!',
         read: false,
         createdAt: new Date().toISOString(),
       },
@@ -593,16 +626,16 @@ export const api = {
       status: 'active'
     };
 
-    const storedKeys = localStorage.getItem('riddle:api_keys');
+    const storedKeys = localStorage.getItem(apiKeysStorageKey());
     const keys: ApiKey[] = storedKeys ? JSON.parse(storedKeys) : [];
     keys.push(apiKey);
-    localStorage.setItem('riddle:api_keys', JSON.stringify(keys));
+    localStorage.setItem(apiKeysStorageKey(), JSON.stringify(keys));
 
     return { apiKey, rawKey };
   },
 
   async getApiKeys(environment?: 'live' | 'test'): Promise<ApiKey[]> {
-    const storedKeys = localStorage.getItem('riddle:api_keys');
+    const storedKeys = localStorage.getItem(apiKeysStorageKey());
     let keys: ApiKey[] = storedKeys ? JSON.parse(storedKeys) : [];
     
     // Check and auto-expire keys
@@ -617,7 +650,7 @@ export const api = {
     });
 
     if (changed) {
-      localStorage.setItem('riddle:api_keys', JSON.stringify(keys));
+      localStorage.setItem(apiKeysStorageKey(), JSON.stringify(keys));
     }
 
     if (environment) {
@@ -631,21 +664,21 @@ export const api = {
     const index = keys.findIndex(k => k.id === id);
     if (index === -1) return null;
     keys[index].status = status;
-    localStorage.setItem('riddle:api_keys', JSON.stringify(keys));
+    localStorage.setItem(apiKeysStorageKey(), JSON.stringify(keys));
     return keys[index];
   },
 
   async deleteApiKey(id: string): Promise<boolean> {
     const keys = await this.getApiKeys();
     const filtered = keys.filter(k => k.id !== id);
-    localStorage.setItem('riddle:api_keys', JSON.stringify(filtered));
+    localStorage.setItem(apiKeysStorageKey(), JSON.stringify(filtered));
 
     // Cleanup associated logs
-    const storedLogs = localStorage.getItem('riddle:api_key_logs');
+    const storedLogs = localStorage.getItem(apiKeyLogsStorageKey());
     if (storedLogs) {
       const logs: ApiKeyLog[] = JSON.parse(storedLogs);
       const filteredLogs = logs.filter(l => l.apiKeyId !== id);
-      localStorage.setItem('riddle:api_key_logs', JSON.stringify(filteredLogs));
+      localStorage.setItem(apiKeyLogsStorageKey(), JSON.stringify(filteredLogs));
     }
     return true;
   },
@@ -665,12 +698,12 @@ export const api = {
     key.createdAt = new Date().toISOString();
     key.status = 'active';
 
-    localStorage.setItem('riddle:api_keys', JSON.stringify(keys));
+    localStorage.setItem(apiKeysStorageKey(), JSON.stringify(keys));
     return { apiKey: key, rawKey };
   },
 
   async getApiKeyLogs(apiKeyId?: string): Promise<ApiKeyLog[]> {
-    const storedLogs = localStorage.getItem('riddle:api_key_logs');
+    const storedLogs = localStorage.getItem(apiKeyLogsStorageKey());
     let logs: ApiKeyLog[] = storedLogs ? JSON.parse(storedLogs) : [];
     if (apiKeyId) {
       logs = logs.filter(l => l.apiKeyId === apiKeyId);
@@ -705,29 +738,29 @@ export const api = {
     const cacheKey = `${method}:${endpoint}:${JSON.stringify(queryParams || {})}`;
 
     const RIDDLES = [
-      { id: '0001', question: 'äºŒä¸‰å››äº”å…­ä¸ƒå…«ä¹', answer: 'ç¼ºè¡£å°‘é£Ÿ', category: 'æˆè¯­è°œ', difficulty: 'hard', tags: ['æˆè¯­', 'æ–‡å­—è°œ'], source: 'Classic' },
-      { id: '0002', question: 'ä»€ä¹ˆåŠ¨ç‰©èµ°è·¯ä¸ç”¨è„šï¼Ÿ', answer: 'è›‡', category: 'åŠ¨ç‰©è°œ', difficulty: 'easy', tags: ['åŠ¨ç‰©', 'å„¿ç«¥'], source: 'Popular' },
-      { id: '0003', question: 'æ²¡æœ‰è…¿å´ä¼šèµ°ï¼Œæ²¡æœ‰å˜´å´ä¼šå“ï¼Œæ²¡æœ‰ç¿…è†€å´ä¼šé£ž', answer: 'æ—¶é—´', category: 'å“²ç†è°œ', difficulty: 'medium', tags: ['å“²ç†', 'ç»å…¸'], source: 'Classic' },
-      { id: '0004', question: 'ä»€ä¹ˆè¶Šæ´—è¶Šè„ï¼Ÿ', answer: 'æ°´', category: 'è¶£å‘³è°œ', difficulty: 'easy', tags: ['è¶£å‘³', 'å„¿ç«¥'], source: 'Popular' },
-      { id: '0005', question: 'ä»€ä¹ˆé—¨æ°¸è¿œå…³ä¸ä¸Šï¼Ÿ', answer: 'çƒé—¨', category: 'è¶£å‘³è°œ', difficulty: 'easy', tags: ['è¶£å‘³', 'ä½“è‚²'], source: 'Popular' },
-      { id: '0006', question: 'ä¸€ä¸ªäººä¸€æ¡è…¿ç«™ç€ï¼Œä¸€ä¸ªäººä¸¤æ¡è…¿åç€ï¼Œä¸€ä¸ªäººä¸‰æ¡è…¿èµ°è·¯', answer: 'çŒ«å¤´é¹°ã€äººã€è€äºº', category: 'é€»è¾‘è°œ', difficulty: 'hard', tags: ['é€»è¾‘', 'æŽ¨ç†'], source: 'Classic' },
-      { id: '0007', question: 'èº«ç©¿ç»¿è¡£è£³ï¼Œè‚šé‡Œæ°´æ±ªæ±ªï¼Œç”Ÿçš„å„¿å­å¤šï¼Œä¸ªä¸ªé»‘è„¸è†›', answer: 'è¥¿ç“œ', category: 'æ¤ç‰©è°œ', difficulty: 'easy', tags: ['æ¤ç‰©', 'æ°´æžœ', 'å„¿ç«¥'], source: 'Classic' },
-      { id: '0008', question: 'éº»å±‹å­ï¼Œçº¢å¸å­ï¼Œé‡Œé¢ä½ä¸ªç™½èƒ–å­', answer: 'èŠ±ç”Ÿ', category: 'æ¤ç‰©è°œ', difficulty: 'easy', tags: ['æ¤ç‰©', 'é£Ÿç‰©'], source: 'Classic' },
-      { id: '0009', question: 'ä¸¤æ£µå°æ ‘åä¸ªå‰ï¼Œä¸é•¿å¶å­ä¸å¼€èŠ±ï¼Œèƒ½å†™ä¼šç®—è¿˜ä¼šç”»', answer: 'æ‰‹', category: 'äººä½“è°œ', difficulty: 'medium', tags: ['äººä½“', 'ç»å…¸'], source: 'Classic' },
-      { id: '0010', question: 'ä¸€å¹´å››å­£ä¸ç©¿è¡£ï¼Œé¢œè‰²ç™½é‡Œå¸¦ç€é»‘', answer: 'æ–‘é©¬', category: 'åŠ¨ç‰©è°œ', difficulty: 'easy', tags: ['åŠ¨ç‰©'], source: 'Popular' },
-      { id: '0011', question: 'ä¸€ç”Ÿéƒ½åœ¨èµ°ï¼Œå´ä»Žä¸ç¦»å®¶', answer: 'æ—¶é’Ÿ', category: 'ç‰©å“è°œ', difficulty: 'medium', tags: ['ç‰©å“', 'å“²ç†'], source: 'Classic' },
-      { id: '0012', question: 'ä»€ä¹ˆä¸œè¥¿æœ‰è€³æœµå´å¬ä¸è§ï¼Ÿ', answer: 'çŽ‰ç±³', category: 'æ¤ç‰©è°œ', difficulty: 'easy', tags: ['æ¤ç‰©', 'è¶£å‘³'], source: 'Popular' },
-      { id: '0013', question: 'ä»€ä¹ˆè¶Šå¤šè¶Šå‡å°‘ï¼Ÿ', answer: 'å¹´é¾„', category: 'å“²ç†è°œ', difficulty: 'medium', tags: ['å“²ç†', 'ç”Ÿæ´»'], source: 'Classic' },
-      { id: '0014', question: 'å‰é¢æ¥äº†ä¸€ç¾¤é¹…ï¼Œæ‰‘é€šæ‰‘é€šè·³ä¸‹æ²³ï¼Œç­‰åˆ°ä¸»äººæ¥å”¤å®ƒï¼Œèº«ä¸Šä¸€æ ¹æ¯›ä¹Ÿæ²¡æœ‰', answer: 'èŠéº»', category: 'æ¤ç‰©è°œ', difficulty: 'hard', tags: ['æ¤ç‰©', 'ç»å…¸'], source: 'Classic' },
-      { id: '0015', question: 'ä»€ä¹ˆå­—è¯»èµ·æ¥æœ€å¤šï¼Ÿ', answer: '"å¤š"å­—', category: 'æ–‡å­—è°œ', difficulty: 'easy', tags: ['æ–‡å­—', 'è¶£å‘³'], source: 'Popular' },
-      { id: '0016', question: 'ç‹ç‹¸ä¸ºä»€ä¹ˆè·‘å¾—å¿«ï¼Ÿ', answer: 'å› ä¸ºè…¿é•¿', category: 'åŠ¨ç‰©è°œ', difficulty: 'easy', tags: ['åŠ¨ç‰©', 'è¶£å‘³', 'å„¿ç«¥'], source: 'Popular' },
-      { id: '0017', question: 'ä¸€åªç‹ç‹¸åœ¨æ£®æž—é‡Œæ‰¾åˆ°äº†ä»€ä¹ˆï¼Ÿ', answer: 'å‡ºè·¯', category: 'åŠ¨ç‰©è°œ', difficulty: 'easy', tags: ['åŠ¨ç‰©', 'è¶£å‘³'], source: 'Popular' },
-      { id: '0018', question: 'ä»€ä¹ˆç‹—ä¸å’¬äººï¼Ÿ', answer: 'çƒ­ç‹—', category: 'è¶£å‘³è°œ', difficulty: 'easy', tags: ['è¶£å‘³', 'é£Ÿç‰©', 'åŠ¨ç‰©'], source: 'Popular' },
-      { id: '0019', question: 'ä»€ä¹ˆè‹¹æžœä¸èƒ½åƒï¼Ÿ', answer: 'Apple æ‰‹æœº', category: 'è¶£å‘³è°œ', difficulty: 'easy', tags: ['è¶£å‘³', 'çŽ°ä»£'], source: 'Modern' },
-      { id: '0020', question: 'ä¸€åŠ ä¸€ä»€ä¹ˆæ—¶å€™ç­‰äºŽä¸‰ï¼Ÿ', answer: 'ç§¤ä¸å‡†çš„æ—¶å€™', category: 'æ•°å­¦è°œ', difficulty: 'medium', tags: ['æ•°å­¦', 'è¶£å‘³'], source: 'Classic' },
+      { id: '0001', question: '二三四五六七八九', answer: '缺衣少食', category: '成语谜', difficulty: 'hard', tags: ['成语', '文字谜'], source: 'Classic' },
+      { id: '0002', question: '什么动物走路不用脚？', answer: '蛇', category: '动物谜', difficulty: 'easy', tags: ['动物', '儿童'], source: 'Popular' },
+      { id: '0003', question: '没有腿却会走，没有嘴却会响，没有翅膀却会飞', answer: '时间', category: '哲理谜', difficulty: 'medium', tags: ['哲理', '经典'], source: 'Classic' },
+      { id: '0004', question: '什么越洗越脏？', answer: '水', category: '趣味谜', difficulty: 'easy', tags: ['趣味', '儿童'], source: 'Popular' },
+      { id: '0005', question: '什么门永远关不上？', answer: '球门', category: '趣味谜', difficulty: 'easy', tags: ['趣味', '体育'], source: 'Popular' },
+      { id: '0006', question: '一个人一条腿站着，一个人两条腿坐着，一个人三条腿走路', answer: '猫头鹰、人、老人', category: '逻辑谜', difficulty: 'hard', tags: ['逻辑', '推理'], source: 'Classic' },
+      { id: '0007', question: '身穿绿衣裳，肚里水汪汪，生的儿子多，个个黑脸膛', answer: '西瓜', category: '植物谜', difficulty: 'easy', tags: ['植物', '水果', '儿童'], source: 'Classic' },
+      { id: '0008', question: '麻屋子，红帐子，里面住个白胖子', answer: '花生', category: '植物谜', difficulty: 'easy', tags: ['植物', '食物'], source: 'Classic' },
+      { id: '0009', question: '两棵小树十个叉，不长叶子不开花，能写会算还会画', answer: '手', category: '人体谜', difficulty: 'medium', tags: ['人体', '经典'], source: 'Classic' },
+      { id: '0010', question: '一年四季不穿衣，颜色白里带着黑', answer: '斑马', category: '动物谜', difficulty: 'easy', tags: ['动物'], source: 'Popular' },
+      { id: '0011', question: '一生都在走，却从不离家', answer: '时钟', category: '物品谜', difficulty: 'medium', tags: ['物品', '哲理'], source: 'Classic' },
+      { id: '0012', question: '什么东西有耳朵却听不见？', answer: '玉米', category: '植物谜', difficulty: 'easy', tags: ['植物', '趣味'], source: 'Popular' },
+      { id: '0013', question: '什么越多越减少？', answer: '年龄', category: '哲理谜', difficulty: 'medium', tags: ['哲理', '生活'], source: 'Classic' },
+      { id: '0014', question: '前面来了一群鹅，扑通扑通跳下河，等到主人来唤它，身上一根毛也没有', answer: '芝麻', category: '植物谜', difficulty: 'hard', tags: ['植物', '经典'], source: 'Classic' },
+      { id: '0015', question: '什么字读起来最多？', answer: '"多"字', category: '文字谜', difficulty: 'easy', tags: ['文字', '趣味'], source: 'Popular' },
+      { id: '0016', question: '狐狸为什么跑得快？', answer: '因为腿长', category: '动物谜', difficulty: 'easy', tags: ['动物', '趣味', '儿童'], source: 'Popular' },
+      { id: '0017', question: '一只狐狸在森林里找到了什么？', answer: '出路', category: '动物谜', difficulty: 'easy', tags: ['动物', '趣味'], source: 'Popular' },
+      { id: '0018', question: '什么狗不咬人？', answer: '热狗', category: '趣味谜', difficulty: 'easy', tags: ['趣味', '食物', '动物'], source: 'Popular' },
+      { id: '0019', question: '什么苹果不能吃？', answer: 'Apple 手机', category: '趣味谜', difficulty: 'easy', tags: ['趣味', '现代'], source: 'Modern' },
+      { id: '0020', question: '一加一什么时候等于三？', answer: '秤不准的时候', category: '数学谜', difficulty: 'medium', tags: ['数学', '趣味'], source: 'Classic' },
     ];
 
-    const ALL_CATS = ['æˆè¯­è°œ','åŠ¨ç‰©è°œ','å“²ç†è°œ','è¶£å‘³è°œ','æ¤ç‰©è°œ','é€»è¾‘è°œ','äººä½“è°œ','ç‰©å“è°œ','æ–‡å­—è°œ','æ•°å­¦è°œ'];
+    const ALL_CATS = ['成语谜','动物谜','哲理谜','趣味谜','植物谜','逻辑谜','人体谜','物品谜','文字谜','数学谜'];
 
     const filterRiddles = (p: { q?: string; answer?: string; tag?: string; category?: string; difficulty?: string }) => {
       let results = [...RIDDLES];
@@ -759,14 +792,14 @@ export const api = {
         ip: '192.168.1.' + Math.floor(Math.random() * 254 + 1),
         status, latency, responseSize: JSON.stringify(body).length
       };
-      const storedLogs = localStorage.getItem('riddle:api_key_logs');
+      const storedLogs = localStorage.getItem(apiKeyLogsStorageKey());
       const logs: ApiKeyLog[] = storedLogs ? JSON.parse(storedLogs) : [];
       logs.push(logEntry);
-      localStorage.setItem('riddle:api_key_logs', JSON.stringify(logs.slice(-500)));
+      localStorage.setItem(apiKeyLogsStorageKey(), JSON.stringify(logs.slice(-500)));
       if (ak) {
         const allKeys = await this.getApiKeys();
         const idx = allKeys.findIndex(k => k.id === ak.id);
-        if (idx !== -1) { allKeys[idx].requestCount += 1; allKeys[idx].lastUsed = new Date().toISOString(); localStorage.setItem('riddle:api_keys', JSON.stringify(allKeys)); }
+        if (idx !== -1) { allKeys[idx].requestCount += 1; allKeys[idx].lastUsed = new Date().toISOString(); localStorage.setItem(apiKeysStorageKey(), JSON.stringify(allKeys)); }
       }
       return { status, headers: { 'Content-Type': 'application/json', 'X-Powered-By': 'RiddleHub-API/1.0', 'Access-Control-Allow-Origin': '*', ...(extraHeaders || {}) }, body };
     };
