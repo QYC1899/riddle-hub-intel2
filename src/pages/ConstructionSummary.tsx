@@ -53,7 +53,7 @@ const sections: SectionDef[] = [
       <div className="space-y-4">
         <p className="text-gray-700 dark:text-gray-300">
           <strong>谜题大全 (Riddle Hub)</strong> 是一个基于 React + TypeScript 的全功能脑筋急转弯查询与管理平台。
-          项目从 51飞豹网 (51feibao.com) 爬取数据，经过整理后提供给用户浏览、搜索、收藏和答题挑战等功能。
+          项目从 51费宝网 (51feibao.com) 爬取数据，经过整理后提供给用户浏览、搜索、收藏和答题挑战等功能。
         </p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
@@ -163,7 +163,7 @@ const sections: SectionDef[] = [
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
           <p className="font-semibold mb-3 text-gray-900 dark:text-white">数据流架构</p>
           <div className="flex items-center gap-2 flex-wrap text-sm">
-            <span className="px-3 py-1.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-lg">51飞豹网</span>
+            <span className="px-3 py-1.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-lg">51费宝网</span>
             <ChevronRight className="w-4 h-4 text-gray-400" />
             <span className="px-3 py-1.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-lg">fetch-51feibao.js</span>
             <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -298,7 +298,7 @@ const sections: SectionDef[] = [
         {[
           {
             name: 'fetch-51feibao.js',
-            desc: '爬虫脚本 — 从 51飞豹网 爬取脑筋急转弯数据',
+            desc: '爬虫脚本 — 从 51费宝网 爬取脑筋急转弯数据',
             details: [
               '支持 GBK/GB2312 编码自动检测',
               '正则解析 HTML 提取谜面/谜底',
