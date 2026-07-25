@@ -4,6 +4,7 @@ import { Search, BookOpen, Zap, Gamepad2 } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { PackCard } from '../components/PackCard';
 import { api } from '../lib/api';
+import { AnimatedCounter } from '../components/dashboard/AnimatedCounter';
 
 export function PacksPage() {
   const navigate = useNavigate();
@@ -78,17 +79,17 @@ export function PacksPage() {
                 <div key={stat.range} className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
                   <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">{stat.range}题系列</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-                    {stat.count} 册 × {stat.avgPerPack.toLocaleString()}
+                    <AnimatedCounter value={stat.count} /> 册 × <AnimatedCounter value={stat.avgPerPack} />
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    共 {stat.total.toLocaleString()} 题
+                    共 <AnimatedCounter value={stat.total} /> 题
                   </p>
                 </div>
               ))}
               <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
                 <p className="text-sm font-medium text-blue-600 dark:text-blue-400 mb-1">合计</p>
                 <p className="text-2xl font-bold text-blue-900 dark:text-blue-100 mb-1">
-                  {totalRiddles.toLocaleString()}
+                  <AnimatedCounter value={totalRiddles} />
                 </p>
                 <p className="text-xs text-blue-600 dark:text-blue-400">道谜题</p>
               </div>

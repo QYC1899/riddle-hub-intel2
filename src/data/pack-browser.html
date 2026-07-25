@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pack Data Browser - MongoDB Style</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: #1e1e1e;
+      color: #e0e0e0;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .container {
+      display: flex;
+      height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 280px;
+      background: #2d2d2d;
+      border-right: 1px solid #3d3d3d;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .sidebar-header {
+      padding: 16px;
+      border-bottom: 1px solid #3d3d3d;
+      background: #252525;
+    }
+
+    .sidebar-header h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #00d4ff;
+      margin-bottom: 8px;
+    }
+
+    .sidebar-header p {
+      font-size: 12px;
+      color: #888;
+    }
+
+    .search-box {
+      padding: 12px 16px;
+      border-bottom: 1px solid #3d3d3d;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 8px 12px;
+      background: #3d3d3d;
+      border: 1px solid #4d4d4d;
+      border-radius: 4px;
+      color: #e0e0e0;
+      font-size: 13px;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: #00d4ff;
+    }
+
+    .pack-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .pack-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid #3d3d3d;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .pack-item:hover {
+      background: #353535;
+    }
+
+    .pack-item.active {
+      background: #0066cc;
+      border-left: 3px solid #00d4ff;
+    }
+
+    .pack-item-id {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 4px;
+    }
+
+    .pack-item-title {
+      font-size: 13px;
+      color: #e0e0e0;
+      font-weight: 500;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pack-item-meta {
+      font-size: 11px;
+      color: #666;
+    }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .toolbar {
+      padding: 12px 16px;
+      background: #2d2d2d;
+      border-bottom: 1px solid #3d3d3d;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toolbar button {
+      padding: 6px 12px;
+      background: #3d3d3d;
+      border: 1px solid #4d4d4d;
+      border-radius: 4px;
+      color: #e0e0e0;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .toolbar button:hover {
+      background: #4d4d4d;
+    }
+
+    .toolbar button.primary {
+      background: #0066cc;
+      border-color: #0066cc;
+    }
+
+    .toolbar button.primary:hover {
+      background: #0077ed;
+    }
+
+    .document-viewer {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .document-header {
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #3d3d3d;
+    }
+
+    .document-header h3 {
+      font-size: 16px;
+      color: #00d4ff;
+      margin-bottom: 8px;
+    }
+
+    .document-header .meta {
+      font-size: 12px;
+      color: #888;
+    }
+
+    .json-viewer {
+      background: #1a1a1a;
+      border: 1px solid #3d3d3d;
+      border-radius: 6px;
+      padding: 16px;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .json-key {
+      color: #9cdcfe;
+    }
+
+    .json-string {
+      color: #ce9178;
+    }
+
+    .json-number {
+      color: #b5cea8;
+    }
+
+    .json-boolean {
+      color: #569cd6;
+    }
+
+    .json-null {
+      color: #569cd6;
+    }
+
+    /* Analyzer View Styles */
+    .analyzer-viewer {
+      background: #1a1a1a;
+      border: 1px solid #3d3d3d;
+      border-radius: 6px;
+      padding: 16px;
+    }
+
+    .riddle-item {
+      background: #252525;
+      border: 1px solid #3d3d3d;
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 12px;
+      transition: all 0.2s;
+    }
+
+    .riddle-item:hover {
+      background: #2d2d2d;
+      border-color: #4d4d4d;
+    }
+
+    .riddle-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .riddle-item .label {
+      font-size: 11px;
+      color: #888;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .riddle-item .question {
+      color: #e0e0e0;
+      font-size: 14px;
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
+
+    .riddle-item .answer {
+      color: #00d4ff;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .riddle-item .index {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-size: 11px;
+      color: #666;
+      background: #1a1a1a;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    .riddle-item {
+      position: relative;
+    }
+
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #888;
+    }
+
+    .error {
+      color: #ff6b6b;
+      padding: 20px;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #666;
+    }
+
+    .empty-state svg {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+
+    /* Stats Bar */
+    .stats-bar {
+      padding: 8px 16px;
+      background: #252525;
+      border-top: 1px solid #3d3d3d;
+      font-size: 11px;
+      color: #888;
+      display: flex;
+      gap: 20px;
+    }
+
+    .stats-bar span {
+      color: #00d4ff;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #1e1e1e;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #4d4d4d;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #5d5d5d;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <h2>📦 Pack Browser</h2>
+        <p>Browse pack data from dist/packs</p>
+      </div>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search packs...">
+      </div>
+      <div class="pack-list" id="packList">
+        <div class="loading">Loading packs...</div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="toolbar">
+        <button class="primary" onclick="refreshPacks()">🔄 Refresh</button>
+        <button onclick="copyJson()">📋 Copy JSON</button>
+        <button onclick="downloadJson()">⬇️ Download</button>
+        <button onclick="cycleViewMode()">👁️ <span id="viewModeLabel">Highlighted</span></button>
+      </div>
+      <div class="document-viewer" id="documentViewer">
+        <div class="empty-state">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+          <p>Select a pack to view its data</p>
+        </div>
+      </div>
+      <div class="stats-bar" id="statsBar">
+        <span>Total Packs: 0</span>
+        <span>Total Questions: 0</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let packs = [];
+    let currentPack = null;
+    let viewMode = 'highlighted'; // 'highlighted', 'raw', 'analyzer'
+
+    // Load packs from metadata
+    async function loadPacks() {
+      try {
+        const response = await fetch('/packs-metadata.json');
+        if (!response.ok) throw new Error('Failed to load metadata');
+        packs = await response.json();
+        renderPackList();
+        updateStats();
+      } catch (error) {
+        document.getElementById('packList').innerHTML = '<div class="error">Failed to load packs: ' + error.message + '<br><br><small>Make sure the dev server is running and the dist folder contains packs-metadata.json</small></div>';
+      }
+    }
+
+    // Render pack list
+    function renderPackList(filter = '') {
+      const packList = document.getElementById('packList');
+      const filteredPacks = packs.filter(pack => 
+        pack.title.toLowerCase().includes(filter.toLowerCase()) ||
+        pack.id.toLowerCase().includes(filter.toLowerCase())
+      );
+
+      if (filteredPacks.length === 0) {
+        packList.innerHTML = '<div style="padding: 20px; text-align: center; color: #666;">No packs found</div>';
+        return;
+      }
+
+      packList.innerHTML = filteredPacks.map(pack => `
+        <div class="pack-item ${currentPack?.id === pack.id ? 'active' : ''}" onclick="loadPack('${pack.id}')">
+          <div class="pack-item-id">${pack.id}</div>
+          <div class="pack-item-title">${pack.title}</div>
+          <div class="pack-item-meta">${pack.count} questions • ${pack.range || 'default'}</div>
+        </div>
+      `).join('');
+    }
+
+    // Load individual pack
+    async function loadPack(packId) {
+      try {
+        const response = await fetch(`/packs/${packId}.json`);
+        if (!response.ok) throw new Error('Failed to load pack');
+        currentPack = await response.json();
+        renderDocument();
+        renderPackList(document.getElementById('searchInput').value);
+      } catch (error) {
+        document.getElementById('documentViewer').innerHTML = `
+          <div class="error">Failed to load pack: ${error.message}</div>
+        `;
+      }
+    }
+
+    // Render document
+    function renderDocument() {
+      const viewer = document.getElementById('documentViewer');
+      const viewLabel = document.getElementById('viewModeLabel');
+      
+      if (!currentPack) {
+        viewer.innerHTML = `
+          <div class="empty-state">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            <p>Select a pack to view its data</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Update view mode label
+      const modeLabels = {
+        'highlighted': 'Highlighted',
+        'raw': 'Raw JSON',
+        'analyzer': 'Analyzer'
+      };
+      viewLabel.textContent = modeLabels[viewMode];
+
+      const header = `
+        <div class="document-header">
+          <h3>${currentPack.title || 'Untitled Pack'}</h3>
+          <div class="meta">
+            ID: ${currentPack.id || 'N/A'} • 
+            Count: ${currentPack.count || currentPack.items?.length || 0} • 
+            Range: ${currentPack.range || 'default'}
+          </div>
+        </div>
+      `;
+
+      if (viewMode === 'analyzer') {
+        const items = currentPack.items || [];
+        const analyzerContent = items.map((item, index) => `
+          <div class="riddle-item">
+            <span class="index">#${index + 1}</span>
+            <div class="label">Question</div>
+            <div class="question">${item.question || 'N/A'}</div>
+            <div class="label">Answer</div>
+            <div class="answer">${item.answer || 'N/A'}</div>
+          </div>
+        `).join('');
+
+        viewer.innerHTML = header + `<div class="analyzer-viewer">${analyzerContent}</div>`;
+      } else {
+        const jsonStr = JSON.stringify(currentPack, null, 2);
+        const highlightedJson = viewMode === 'raw' ? jsonStr : syntaxHighlight(jsonStr);
+        viewer.innerHTML = header + `<div class="json-viewer">${highlightedJson}</div>`;
+      }
+    }
+
+    // Syntax highlighting for JSON
+    function syntaxHighlight(json) {
+      json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+        let cls = 'json-number';
+        if (/^"/.test(match)) {
+          if (/:$/.test(match)) {
+            cls = 'json-key';
+          } else {
+            cls = 'json-string';
+          }
+        } else if (/true|false/.test(match)) {
+          cls = 'json-boolean';
+        } else if (/null/.test(match)) {
+          cls = 'json-null';
+        }
+        return '<span class="' + cls + '">' + match + '</span>';
+      });
+    }
+
+    // Update stats
+    function updateStats() {
+      const totalPacks = packs.length;
+      const totalQuestions = packs.reduce((sum, pack) => sum + (pack.count || 0), 0);
+      document.getElementById('statsBar').innerHTML = `
+        <span>Total Packs: ${totalPacks}</span>
+        <span>Total Questions: ${totalQuestions.toLocaleString()}</span>
+      `;
+    }
+
+    // Refresh packs
+    function refreshPacks() {
+      currentPack = null;
+      loadPacks();
+      renderDocument();
+    }
+
+    // Copy JSON to clipboard
+    function copyJson() {
+      if (!currentPack) {
+        alert('No pack selected');
+        return;
+      }
+      navigator.clipboard.writeText(JSON.stringify(currentPack, null, 2))
+        .then(() => alert('JSON copied to clipboard'))
+        .catch(() => alert('Failed to copy'));
+    }
+
+    // Download JSON
+    function downloadJson() {
+      if (!currentPack) {
+        alert('No pack selected');
+        return;
+      }
+      const blob = new Blob([JSON.stringify(currentPack, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${currentPack.id || 'pack'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Cycle view mode
+    function cycleViewMode() {
+      const modes = ['highlighted', 'raw', 'analyzer'];
+      const currentIndex = modes.indexOf(viewMode);
+      viewMode = modes[(currentIndex + 1) % modes.length];
+      renderDocument();
+    }
+
+    // Search functionality
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      renderPackList(e.target.value);
+    });
+
+    // Initialize
+    loadPacks();
+  </script>
+</body>
+</html>

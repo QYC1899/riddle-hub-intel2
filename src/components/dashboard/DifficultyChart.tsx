@@ -3,9 +3,10 @@ import { motion } from 'framer-motion';
 
 interface DifficultyChartProps {
   data: Array<{ name: string; value: number; color: string }>;
+  title?: string;
 }
 
-export function DifficultyChart({ data }: DifficultyChartProps) {
+export function DifficultyChart({ data, title = '难度分析' }: DifficultyChartProps) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -13,7 +14,7 @@ export function DifficultyChart({ data }: DifficultyChartProps) {
       transition={{ duration: 0.5 }}
       className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm"
     >
-      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">难度分析</h3>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">{title}</h3>
       <ResponsiveContainer width="100%" height={300}>
         <BarChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />

@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TrendingUp, BookOpen, Award, ArrowRight, Layers, Search, Shuffle, Heart, Trophy, Gamepad2, Upload } from 'lucide-react';
+import { TrendingUp, BookOpen, Award, ArrowRight, Layers, Search, Shuffle, Heart, Trophy, Gamepad2, Upload, FileText } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { api } from '../lib/api';
 import { useProgress } from '../context/ProgressContext';
 import { useSearch } from '../context/SearchContext';
 import { useStats } from '../context/StatsContext';
+import { AnimatedCounter } from '../components/dashboard/AnimatedCounter';
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -20,8 +21,8 @@ export function HomePage() {
     api.getStats().then(statsData => setApiStats(statsData));
   }, []);
 
-  const totalRiddles = apiStats?.totalQuestions || 515439;
-  const totalPacks = dynamicPacks.length || 816;
+  const totalRiddles = apiStats?.totalQuestions || 600000;
+  const totalPacks = dynamicPacks.length || 1062;
   const completedCount = getCompletedCount();
   const favoritesCount = getFavoritesCount();
   const completionPct = totalRiddles > 0 ? Math.round((completedCount / totalRiddles) * 100) : 0;
@@ -34,7 +35,7 @@ export function HomePage() {
   ];
 
   const quickActions = [
-    { label: '浏览题库', desc: '浏览816册题库', icon: BookOpen, color: 'blue', action: () => navigate('/packs') },
+    { label: '浏览题库', desc: `浏览${totalPacks}册题库`, icon: BookOpen, color: 'blue', action: () => navigate('/packs') },
     { label: '搜索谜题', desc: '全文搜索', icon: Search, color: 'indigo', action: openSearch },
     { label: '随机挑战', desc: '随机抽取谜题', icon: Shuffle, color: 'purple', action: () => navigate('/random') },
     { label: '挑战模式', desc: '主动回忆练习', icon: Gamepad2, color: 'cyan', action: () => navigate('/quiz?mode=random') },
@@ -42,6 +43,7 @@ export function HomePage() {
     { label: '我的收藏', desc: `${favoritesCount}道已收藏`, icon: Heart, color: 'rose', action: () => navigate('/favorites') },
     { label: '学习进度', desc: `已完成${completedCount}道`, icon: Award, color: 'amber', action: () => navigate('/progress') },
     { label: '成就系统', desc: '解锁成就徽章', icon: Trophy, color: 'emerald', action: () => navigate('/achievements') },
+    { label: '更新日志', desc: '查看版本更新', icon: FileText, color: 'gray', action: () => navigate('/changelog') },
   ];
 
   return (
@@ -59,12 +61,12 @@ export function HomePage() {
             <span className="mx-2">·</span>
             脑筋急转弯大全
           </h1>
-          <p className="text-lg md:text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-2">
-            收录 <span className="font-bold text-blue-600 dark:text-blue-400">{totalRiddles.toLocaleString()}</span> 道脑筋急转弯
-          </p>
-          <p className="text-sm text-gray-500 dark:text-gray-500 mb-8">
-            分 <span className="font-medium">{totalPacks}</span> 册整理 · 支持搜索、收藏、进度追踪
-          </p>
+              <p className="text-lg md:text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-2">
+                收录 <span className="font-bold text-blue-600 dark:text-blue-400">{totalRiddles.toLocaleString()}</span> 道脑筋急转弯
+              </p>
+              <p className="text-sm text-gray-500 dark:text-gray-500 mb-8">
+                分 <span className="font-medium">{totalPacks}</span> 册整理 · 支持搜索、收藏、进度追踪
+              </p>
           <div className="flex items-center justify-center gap-4 flex-wrap">
             <button type="button" onClick={() => navigate('/packs')}
               className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-colors shadow-sm shadow-blue-200 dark:shadow-none"
@@ -125,25 +127,39 @@ export function HomePage() {
         {/* Categories overview */}
         {apiStats?.categories && (
           <div className="mb-10">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">题库分类</h2>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">题库概览</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
               {Object.entries(apiStats.categories).sort().map(([range, count]) => {
                 const colors: Record<string, string> = {
                   '<200': 'from-sky-400 to-blue-500', '600': 'from-violet-400 to-purple-500',
                   '1000': 'from-emerald-400 to-teal-500', '2000': 'from-orange-400 to-amber-500',
-                  '5000': 'from-rose-400 to-pink-500',
+                  '5000': 'from-rose-400 to-pink-500', '700': 'from-cyan-400 to-blue-500',
                 };
                 const gradient = colors[range] || 'from-gray-400 to-gray-500';
+                const rangeLabels: Record<string, string> = {
+                  '<200': '<200', '600': '600', '1000': '1000', '2000': '2000', '5000': '5000', '700': '700',
+                };
+                const avgQuestions: Record<string, number> = {
+                  '<200': 91, '600': 600, '1000': 1000, '2000': 2000, '5000': 5000, '700': 727,
+                };
+                const totalQuestions = (count as number) * (avgQuestions[range] || 100);
                 return (
                   <button key={range} type="button" onClick={() => navigate('/packs')}
                     className={`p-5 rounded-2xl bg-gradient-to-br ${gradient} text-white text-center hover:scale-105 transition-transform`}
                   >
-                    <p className="text-2xl font-bold mb-1">{count as number}</p>
-                    <p className="text-sm font-medium opacity-90">{range}题系列</p>
-                    <p className="text-xs opacity-75 mt-0.5">共{count as number}册</p>
+                    <p className="text-2xl font-bold mb-1"><AnimatedCounter value={count as number} /></p>
+                    <p className="text-sm font-medium opacity-90">{rangeLabels[range] || range}题系列</p>
+                    <p className="text-xs opacity-75 mt-0.5">{count as number} 册 × {avgQuestions[range] || 100}</p>
+                    <p className="text-xs opacity-75 mt-0.5">共 <AnimatedCounter value={totalQuestions} /> 题</p>
                   </button>
                 );
               })}
+            </div>
+            {/* Total summary */}
+            <div className="mt-4 p-6 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl text-white text-center">
+              <p className="text-sm opacity-90 mb-1">合计</p>
+              <p className="text-4xl font-bold mb-1"><AnimatedCounter value={totalRiddles} /></p>
+              <p className="text-sm opacity-90">道谜题</p>
             </div>
           </div>
         )}

@@ -33,12 +33,12 @@ const modeCards: Array<{
   desc: string;
   icon: typeof Target;
 }> = [
-  { id: 'classic', label: '经典模式', desc: '固定题库练习', icon: BookOpen },
-  { id: 'random', label: '随机乱斗', desc: '多题库混合抽题', icon: Shuffle },
-  { id: 'speed', label: '限时速答', desc: '每题 15 秒', icon: Clock },
-  { id: 'survival', label: '生存模式', desc: '只有 3 条生命', icon: Heart },
-  { id: 'master', label: '大师模式', desc: '高难度长题挑战', icon: Trophy },
-];
+    { id: 'classic', label: '经典模式', desc: '固定题库练习', icon: BookOpen },
+    { id: 'random', label: '随机乱斗', desc: '多题库混合抽题', icon: Shuffle },
+    { id: 'speed', label: '限时速答', desc: '每题 15 秒', icon: Clock },
+    { id: 'survival', label: '生存模式', desc: '只有 3 条生命', icon: Heart },
+    { id: 'master', label: '大师模式', desc: '高难度长题挑战', icon: Trophy },
+  ];
 
 const ranges = ['all', '<200', '600', '1000', '2000', '5000'];
 
@@ -266,11 +266,10 @@ export function QuizPage() {
                         setMode(card.id);
                         setTimerEnabled(card.id === 'speed');
                       }}
-                      className={`text-left rounded-xl border p-4 transition-all ${
-                        active
+                      className={`text-left rounded-xl border p-4 transition-all ${active
                           ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200'
                           : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-blue-300'
-                      }`}
+                        }`}
                     >
                       <Icon className="w-5 h-5 mb-3" />
                       <p className="font-semibold">{card.label}</p>
@@ -470,11 +469,10 @@ export function QuizPage() {
               )}
 
               {feedback && (
-                <div className={`mt-5 rounded-2xl border p-5 animate-quiz-pop ${
-                  feedback === 'correct'
+                <div className={`mt-5 rounded-2xl border p-5 animate-quiz-pop ${feedback === 'correct'
                     ? 'border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-900/20'
                     : 'border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-900/20'
-                }`}>
+                  }`}>
                   {feedback === 'correct' && stats.streak >= 5 && (
                     <div className="pointer-events-none absolute left-1/2 top-24 -translate-x-1/2 text-2xl animate-quiz-confetti">
                       ✦ ✧ ✦

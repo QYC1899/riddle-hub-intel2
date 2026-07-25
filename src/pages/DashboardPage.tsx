@@ -81,8 +81,8 @@ export function DashboardPage() {
 
         {/* Charts Row */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          <CategoryChart data={statisticsData.categoryDistribution} />
-          <DifficultyChart data={statisticsData.difficulty} />
+          <CategoryChart data={statisticsData.categoryDistribution} title="题库系列分布" />
+          <DifficultyChart data={statisticsData.difficulty} title="题库系列对比" />
         </div>
 
         {/* Growth Chart */}

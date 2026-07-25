@@ -27,6 +27,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { ChangelogPage } from './pages/ChangelogPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { ConstructionSummary } from './pages/ConstructionSummary';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AchievementToast } from './components/AchievementToast';
 
@@ -63,6 +64,7 @@ function App() {
                     <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
                     <Route path="/changelog" element={<ChangelogPage />} />
                     <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/construction-summary" element={<ConstructionSummary />} />
                     <Route path="/unauthorized" element={<UnauthorizedPage />} />
                   </Routes>
                 </HashRouter>

@@ -6,8 +6,10 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PACKS_DIR = path.join(__dirname, 'dist', 'packs');
-const METADATA_FILE = path.join(__dirname, 'dist', 'packs-metadata.json');
+const PACKS_DIR = path.join(__dirname, 'public', 'packs');
+const METADATA_FILE = path.join(__dirname, 'public', 'packs-metadata.json');
+const DIST_PACKS_DIR = path.join(__dirname, 'dist', 'packs');
+const DIST_METADATA_FILE = path.join(__dirname, 'dist', 'packs-metadata.json');
 
 function log(message) {
   const timestamp = new Date().toISOString();
@@ -61,12 +63,18 @@ async function regenerateMetadata() {
     }
   }
   
-  // Save metadata
+  // Save metadata to public (source of truth)
   const metadataJson = JSON.stringify(metadata, null, 2);
   fs.writeFileSync(METADATA_FILE, metadataJson, 'utf8');
   log(`Saved metadata to ${METADATA_FILE}`);
   log(`File size: ${metadataJson.length} bytes`);
   log(`Total packs: ${metadata.length}`);
+  
+  // Also save to dist if it exists (for production builds)
+  if (fs.existsSync(DIST_PACKS_DIR)) {
+    fs.writeFileSync(DIST_METADATA_FILE, metadataJson, 'utf8');
+    log(`Also saved metadata to ${DIST_METADATA_FILE}`);
+  }
   
   // Calculate totals by range
   const rangeTotals = {};

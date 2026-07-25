@@ -14,7 +14,7 @@ export default defineConfig({
     },
   },
   assetsInclude: ['**/*.md'],
-  publicDir: 'dist',
+  publicDir: 'public',
   server: {
     host: true,
     port: 5174,

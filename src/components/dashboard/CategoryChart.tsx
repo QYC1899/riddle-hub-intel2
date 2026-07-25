@@ -3,11 +3,12 @@ import { motion } from 'framer-motion';
 
 interface CategoryChartProps {
   data: Array<{ name: string; value: number; color: string }>;
+  title?: string;
 }
 
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'];
 
-export function CategoryChart({ data }: CategoryChartProps) {
+export function CategoryChart({ data, title = '分类分布' }: CategoryChartProps) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -15,7 +16,7 @@ export function CategoryChart({ data }: CategoryChartProps) {
       transition={{ duration: 0.5 }}
       className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm"
     >
-      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">分类分布</h3>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">{title}</h3>
       <ResponsiveContainer width="100%" height={300}>
         <PieChart>
           <Pie
@@ -42,9 +43,9 @@ export function CategoryChart({ data }: CategoryChartProps) {
           <Legend
             verticalAlign="bottom"
             height={36}
-            formatter={(value, entry) => (
+            formatter={(value, entry: any) => (
               <span className="text-sm text-gray-700 dark:text-gray-300">
-                {value} ({entry.payload.value}%)
+                {value} ({entry?.payload?.value || 0}%)
               </span>
             )}
           />
