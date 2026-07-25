@@ -2,22 +2,24 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 // ── Theme definitions ────────────────────────────────────────────────────────
 
+export interface ThemeVars {
+  '--bg-base': string;
+  '--bg-card': string;
+  '--bg-nav': string;
+  '--border': string;
+  '--text-primary': string;
+  '--text-secondary': string;
+  '--accent': string;
+  '--accent-2': string;
+}
+
 export interface ColorTheme {
   id: string;
   label: string;
   /** 4 swatch hex colors shown in the picker tile */
   swatches: [string, string, string, string];
   /** CSS variable values applied to :root when this theme is active */
-  vars: {
-    '--bg-base': string;
-    '--bg-card': string;
-    '--bg-nav': string;
-    '--border': string;
-    '--text-primary': string;
-    '--text-secondary': string;
-    '--accent': string;
-    '--accent-2': string;
-  };
+  vars: ThemeVars;
 }
 
 export const COLOR_THEMES: ColorTheme[] = [
@@ -218,6 +220,17 @@ export const COLOR_THEMES: ColorTheme[] = [
   },
 ];
 
+export const DEFAULT_CUSTOM_VARS: ThemeVars = {
+  '--bg-base':       '#0f172a',
+  '--bg-card':       '#1e293b',
+  '--bg-nav':        '#0f172a',
+  '--border':        '#334155',
+  '--text-primary':  '#f8fafc',
+  '--text-secondary':'#94a3b8',
+  '--accent':        '#38bdf8',
+  '--accent-2':      '#7dd3fc',
+};
+
 const DEFAULT_THEME_ID = '暗夜紫';
 
 // ── Context ──────────────────────────────────────────────────────────────────
@@ -226,7 +239,9 @@ interface ThemeContextValue {
   /** Active named color theme id */
   colorThemeId: string;
   colorTheme: ColorTheme;
+  customVars: ThemeVars;
   setColorTheme: (id: string) => void;
+  updateCustomTheme: (vars: Partial<ThemeVars>) => void;
   resetColorTheme: () => void;
   /** Legacy light/dark — kept for any components that still reference it */
   theme: 'dark';
@@ -253,24 +268,64 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return DEFAULT_THEME_ID;
   });
 
-  const colorTheme = COLOR_THEMES.find(t => t.id === colorThemeId) ?? COLOR_THEMES[0];
+  const [customVars, setCustomVars] = useState<ThemeVars>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('custom-color-vars');
+      if (saved) {
+        try {
+          return { ...DEFAULT_CUSTOM_VARS, ...JSON.parse(saved) };
+        } catch (e) {
+          // ignore
+        }
+      }
+    }
+    return DEFAULT_CUSTOM_VARS;
+  });
+
+  const getCustomTheme = (vars: ThemeVars): ColorTheme => ({
+    id: 'custom',
+    label: '自定义主题',
+    swatches: [vars['--bg-base'], vars['--bg-card'], vars['--accent'], vars['--accent-2']],
+    vars,
+  });
+
+  const activeTheme = colorThemeId === 'custom'
+    ? getCustomTheme(customVars)
+    : (COLOR_THEMES.find(t => t.id === colorThemeId) ?? COLOR_THEMES[0]);
 
   useEffect(() => {
-    applyThemeVars(colorTheme);
-    localStorage.setItem('color-theme', colorTheme.id);
-  }, [colorTheme]);
+    applyThemeVars(activeTheme);
+    localStorage.setItem('color-theme', colorThemeId);
+  }, [activeTheme, colorThemeId]);
 
   const setColorThemeFn = (id: string) => {
-    if (COLOR_THEMES.find(t => t.id === id)) setColorThemeId(id);
+    if (id === 'custom' || COLOR_THEMES.some(t => t.id === id)) {
+      setColorThemeId(id);
+    }
   };
 
-  const resetColorTheme = () => setColorThemeId(DEFAULT_THEME_ID);
+  const updateCustomTheme = (newVarsPartial: Partial<ThemeVars>) => {
+    setCustomVars(prev => {
+      const updated = { ...prev, ...newVarsPartial };
+      localStorage.setItem('custom-color-vars', JSON.stringify(updated));
+      return updated;
+    });
+    if (colorThemeId !== 'custom') {
+      setColorThemeId('custom');
+    }
+  };
+
+  const resetColorTheme = () => {
+    setColorThemeId(DEFAULT_THEME_ID);
+  };
 
   return (
     <ThemeContext.Provider value={{
       colorThemeId,
-      colorTheme,
+      colorTheme: activeTheme,
+      customVars,
       setColorTheme: setColorThemeFn,
+      updateCustomTheme,
       resetColorTheme,
       theme: 'dark',
       toggleTheme: () => {},

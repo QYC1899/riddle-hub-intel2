@@ -1,7 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { apiKeyAuth } from '../middleware/apiKeyAuth.js';
 import { riddles } from '../db/store.js';
-import { fetchSudokuFromAPI, formatSudokuGrid, formatSudokuSolution } from '../utils/sudokuApi.js';
 import type {
   ApiV1Riddle,
   ApiV1RiddleDetail,
@@ -210,58 +209,7 @@ router.get('/riddles', apiKeyAuth('read:questions'), async (req: Request, res: R
   const sortStr = sort ? String(sort) : undefined;
   const orderStr = (order ? String(order) : 'asc').toLowerCase();
 
-  // If Sudoku category is requested, fetch Sudoku puzzles dynamically
-  if (category === '数独') {
-    try {
-      const promises = [];
-      const limitCount = Math.min(limitNum, 20); // Cap paginated fetches for safety
-      for (let i = 0; i < limitCount; i++) {
-        const diffs = ['easy', 'medium', 'hard'];
-        const diff = diffs[Math.floor(Math.random() * diffs.length)];
-        promises.push(fetchSudokuFromAPI(diff));
-      }
-      const puzzles = await Promise.all(promises);
-      const apiRiddles: ApiV1Riddle[] = puzzles.map((p) => {
-        const hash = crypto.createHash('md5').update(p.puzzle).digest('hex').substring(0, 8);
-        return {
-          id: `sudoku-${p.difficulty}-${hash}`,
-          question: formatSudokuGrid(p.puzzle),
-          answer: formatSudokuSolution(p.solution),
-          category: '数独',
-          source: 'YouDoSudoku API',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-      });
 
-      // Sorting for dynamically loaded Sudokus
-      if (sortStr) {
-        apiRiddles.sort((a, b) => {
-          let valA = (a as any)[sortStr] || '';
-          let valB = (b as any)[sortStr] || '';
-          if (typeof valA === 'string') valA = valA.toLowerCase();
-          if (typeof valB === 'string') valB = valB.toLowerCase();
-          if (valA < valB) return orderStr === 'desc' ? 1 : -1;
-          if (valA > valB) return orderStr === 'desc' ? -1 : 1;
-          return 0;
-        });
-      }
-
-      res.json({
-        success: true,
-        data: apiRiddles,
-        pagination: {
-          page: pageNum,
-          limit: limitNum,
-          total: 200000000000,
-          total_pages: Math.ceil(200000000000 / limitNum),
-        }
-      });
-      return;
-    } catch (err) {
-      console.error('Failed to generate Sudoku page:', err);
-    }
-  }
 
   // Filter riddles
   let filteredRiddles = Array.from(riddles.values());
@@ -323,41 +271,6 @@ router.get('/riddles/random', apiKeyAuth('read:questions'), async (req: Request,
   const { limit = '5', category } = req.query;
   const limitNum = Math.min(parseInt(limit as string) || 5, 100);
 
-  // If category is Sudoku, generate only Sudoku puzzles
-  if (category === '数独') {
-    try {
-      const promises = [];
-      for (let i = 0; i < limitNum; i++) {
-        const diffs = ['easy', 'medium', 'hard'];
-        const diff = diffs[Math.floor(Math.random() * diffs.length)];
-        promises.push(fetchSudokuFromAPI(diff));
-      }
-      const puzzles = await Promise.all(promises);
-      const apiRiddles = puzzles.map((p) => {
-        const hash = crypto.createHash('md5').update(p.puzzle).digest('hex').substring(0, 8);
-        return {
-          id: `sudoku-${p.difficulty}-${hash}`,
-          question: formatSudokuGrid(p.puzzle),
-          answer: formatSudokuSolution(p.solution),
-          category: '数独',
-          source: 'YouDoSudoku API',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-      });
-
-      res.json({
-        success: true,
-        count: apiRiddles.length,
-        total: 200000000000,
-        data: apiRiddles,
-      });
-      return;
-    } catch (err) {
-      console.error('Failed to generate random Sudokus:', err);
-    }
-  }
-
   let source: Iterable<Riddle>;
 
   if (category && typeof category === 'string') {
@@ -374,31 +287,10 @@ router.get('/riddles/random', apiKeyAuth('read:questions'), async (req: Request,
   const selected = reservoirSample(source, limitNum);
   const apiRiddles = selected.map(toApiV1Riddle);
 
-  // If no category filter is specified, let's mix in 1 Sudoku puzzle (replacing the last riddle item) to truly combine them
-  if (!category && apiRiddles.length > 0) {
-    try {
-      const diffs = ['easy', 'medium', 'hard'];
-      const diff = diffs[Math.floor(Math.random() * diffs.length)];
-      const p = await fetchSudokuFromAPI(diff);
-      const hash = crypto.createHash('md5').update(p.puzzle).digest('hex').substring(0, 8);
-      apiRiddles[apiRiddles.length - 1] = {
-        id: `sudoku-${p.difficulty}-${hash}`,
-        question: formatSudokuGrid(p.puzzle),
-        answer: formatSudokuSolution(p.solution),
-        category: '数独',
-        source: 'YouDoSudoku API',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-    } catch (err) {
-      // ignore mix-in failure
-    }
-  }
-
   res.json({
     success: true,
     count: apiRiddles.length,
-    total: riddles.size + 200000000000,
+    total: riddles.size,
     data: apiRiddles,
   });
 });
@@ -407,23 +299,6 @@ router.get('/riddles/random', apiKeyAuth('read:questions'), async (req: Request,
 router.get('/riddles/:id', apiKeyAuth('read:questions'), async (req: Request, res: Response) => {
   const { id } = req.params;
   const idStr = getQueryParam(id);
-
-  if (idStr.startsWith('sudoku-')) {
-    const parts = idStr.split('-');
-    const difficulty = parts[1] || 'easy';
-    const p = await fetchSudokuFromAPI(difficulty);
-    const response: ApiV1RiddleDetail = {
-      id: idStr,
-      question: formatSudokuGrid(p.puzzle),
-      answer: formatSudokuSolution(p.solution),
-      metadata: {
-        category: '数独',
-        difficulty: p.difficulty,
-      },
-    };
-    res.json(response);
-    return;
-  }
   
   const riddle = riddles.get(idStr);
   
@@ -473,12 +348,6 @@ router.get('/categories', apiKeyAuth('read:categories'), (req: Request, res: Res
     count,
   }));
   
-  // Append Sudoku category
-  categories.push({
-    name: '数独',
-    count: 200000000000 // 200B puzzles
-  });
-  
   const response: ApiV1CategoriesResponse = {
     data: categories,
   };
@@ -495,41 +364,6 @@ router.get('/categories/:name', apiKeyAuth('read:categories'), async (req: Reque
   
   const pageNum = getQueryNumber(page, 1);
   const limitNum = getQueryNumber(limit, 20);
-
-  if (nameStr === '数独') {
-    try {
-      const promises = [];
-      const limitCount = Math.min(limitNum, 20);
-      for (let i = 0; i < limitCount; i++) {
-        const diffs = ['easy', 'medium', 'hard'];
-        const diff = diffs[Math.floor(Math.random() * diffs.length)];
-        promises.push(fetchSudokuFromAPI(diff));
-      }
-      const puzzles = await Promise.all(promises);
-      const apiRiddles: ApiV1Riddle[] = puzzles.map((p) => {
-        const hash = crypto.createHash('md5').update(p.puzzle).digest('hex').substring(0, 8);
-        return {
-          id: `sudoku-${p.difficulty}-${hash}`,
-          question: formatSudokuGrid(p.puzzle),
-          answer: formatSudokuSolution(p.solution),
-          category: '数独',
-          source: 'YouDoSudoku API',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-      });
-
-      const response: ApiV1CategoryDetail = {
-        name: '数独',
-        count: 200000000000,
-        questions: apiRiddles,
-      };
-      res.json(response);
-      return;
-    } catch (err) {
-      console.error('Failed to generate Sudoku category detail:', err);
-    }
-  }
   
   const categoryRiddles = Array.from(riddles.values()).filter(r => r.category === nameStr);
   
@@ -570,40 +404,14 @@ router.get('/stats', apiKeyAuth('read:questions'), (req: Request, res: Response)
   const categories = new Set(allRiddles.map(r => r.category));
   
   const response: ApiV1Stats = {
-    total_questions: allRiddles.length + 200000000000,
-    categories: categories.size + 1,
+    total_questions: allRiddles.length,
+    categories: categories.size,
     languages: ['中文', '英文'],
     last_updated: new Date().toISOString(),
   };
   
   setCache(cacheKey, response);
   res.json(response);
-});
-
-// GET /api/v1/sudoku/random - Get a raw random Sudoku puzzle from YouDoSudoku API
-router.get('/sudoku/random', apiKeyAuth('read:questions'), async (req: Request, res: Response) => {
-  const difficulty = getQueryParam(req.query.difficulty) || 'easy';
-  try {
-    const p = await fetchSudokuFromAPI(difficulty);
-    const hash = crypto.createHash('md5').update(p.puzzle).digest('hex').substring(0, 8);
-    res.json({
-      success: true,
-      data: {
-        id: `sudoku-${p.difficulty}-${hash}`,
-        puzzle: p.puzzle,
-        solution: p.solution,
-        difficulty: p.difficulty,
-        formatted_puzzle: formatSudokuGrid(p.puzzle),
-        formatted_solution: formatSudokuSolution(p.solution),
-        source: 'YouDoSudoku API'
-      }
-    });
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      error: 'Failed to retrieve Sudoku puzzle'
-    });
-  }
 });
 
 export default router;

@@ -1143,7 +1143,7 @@ export function ApiDocsPage() {
                   <div>
                     <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">过滤 (Filtering)</h2>
                     <p className="text-gray-600 dark:text-gray-400">
-                      您可以通过 <code>category</code> (分类) 参数对谜题进行过滤。本 API 现已与 YouDoSudoku 服务融合，支持 <code>数独</code> 作为内置分类。
+                      您可以通过 <code>category</code> (分类) 参数对谜题进行过滤。
                     </p>
                   </div>
 
@@ -1163,9 +1163,9 @@ export function ApiDocsPage() {
                           <tbody className="divide-y divide-gray-200 dark:divide-gray-600">
                             <tr>
                               <td className="px-4 py-3 text-gray-900 dark:text-white font-mono font-semibold">category</td>
-                              <td className="px-4 py-3 text-blue-600 dark:text-blue-400 font-mono">数独</td>
+                              <td className="px-4 py-3 text-blue-600 dark:text-blue-400 font-mono">脑筋急转弯</td>
                               <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
-                                支持的分类包括：<code>脑筋急转弯</code>, <code>数独</code>, <code>逻辑谜题</code>, <code>趣味问答</code>, <code>数学谜题</code>。
+                                支持的分类包括：<code>脑筋急转弯</code>, <code>逻辑谜题</code>, <code>趣味问答</code>, <code>数学谜题</code>。
                               </td>
                             </tr>
                           </tbody>
@@ -1186,7 +1186,6 @@ export function ApiDocsPage() {
                           onChange={(e) => setFilterCategory(e.target.value)}
                           className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 rounded-lg text-sm text-gray-950 dark:text-white"
                         >
-                          <option value="数独">数独 (Sudoku Puzzles)</option>
                           <option value="脑筋急转弯">脑筋急转弯 (Riddles)</option>
                         </select>
                       </div>
@@ -1399,12 +1398,10 @@ export function ApiDocsPage() {
                           <span className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs font-semibold rounded-full">最新版本</span>
                           <span className="text-xs text-gray-400">2026-07-15</span>
                         </div>
-                        <h4 className="text-sm font-semibold text-gray-850 dark:text-gray-200">✨ YouDoSudoku API 融合与数据排序</h4>
+                        <h4 className="text-sm font-semibold text-gray-850 dark:text-gray-200">✨ 数据排序与关卡查询优化</h4>
                         <ul className="list-disc list-inside text-sm text-gray-600 dark:text-gray-400 space-y-1">
-                          <li>融合 YouDoSudoku 平台服务，支持获取超 2000 亿款数独题面。</li>
-                          <li>新增数独数据在 <code>/api/v1/riddles</code> 的动态展示与 <code>/riddles/random</code> 的自动混入。</li>
                           <li>接口支持通过 <code>sort</code> 和 <code>order</code> 进行全文及列表结果的多维度排序。</li>
-                          <li>新增直接获取原版数独的代理接口 <code>GET /api/v1/sudoku/random</code>。</li>
+                          <li>优化水库采样算法，全面提升随机关卡数据在 51 万数据量下的响应性能。</li>
                         </ul>
                       </div>
                     </div>
@@ -1495,7 +1492,7 @@ export function ApiDocsPage() {
   "info": {
     "title": "Riddle Hub API",
     "version": "1.1.0",
-    "description": "集成了 YouDoSudoku 服务与 51 万条谜题库的智能关卡 API 服务。"
+    "description": "包含 51 万条谜题库的智能关卡 API 服务。"
   },
   "servers": [
     { "url": "http://localhost:3000" }
@@ -1503,7 +1500,7 @@ export function ApiDocsPage() {
   "paths": {
     "/api/v1/riddles": {
       "get": {
-        "summary": "获取关卡和数独列表",
+        "summary": "获取关卡列表",
         "parameters": [
           { "name": "category", "in": "query", "schema": { "type": "string" } },
           { "name": "sort", "in": "query", "schema": { "type": "string" } }
@@ -1523,11 +1520,11 @@ export function ApiDocsPage() {
                   <div>
                     <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">API 状态 (Status)</h2>
                     <p className="text-gray-600 dark:text-gray-400">
-                      实时监控 Riddle Hub 主服务和外部 YouDoSudoku 第三方服务的健康状态及响应时延。
+                      实时监控 Riddle Hub 主服务的健康状态及响应时延。
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="p-5 border border-gray-200 dark:border-gray-700 rounded-xl space-y-3">
                       <div className="flex justify-between items-center">
                         <span className="text-sm font-semibold text-gray-500">主服务器响应状态</span>
@@ -1535,15 +1532,6 @@ export function ApiDocsPage() {
                       </div>
                       <h4 className="text-2xl font-bold text-gray-900 dark:text-white">在线</h4>
                       <p className="text-xs text-gray-500">HTTP 状态 200 • 时延 41ms</p>
-                    </div>
-
-                    <div className="p-5 border border-gray-200 dark:border-gray-700 rounded-xl space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-semibold text-gray-500">数独服务 (YouDoSudoku)</span>
-                        <span className="w-2.5 h-2.5 rounded-full bg-green-500" />
-                      </div>
-                      <h4 className="text-2xl font-bold text-gray-900 dark:text-white">正常 (Active)</h4>
-                      <p className="text-xs text-gray-500">外部请求链路畅通 • 时延 115ms</p>
                     </div>
 
                     <div className="p-5 border border-gray-200 dark:border-gray-700 rounded-xl space-y-3">

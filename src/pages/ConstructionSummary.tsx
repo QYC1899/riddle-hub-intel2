@@ -247,7 +247,6 @@ const sections: SectionDef[] = [
           { name: 'SearchContext', desc: '全局搜索' },
           { name: 'StatsContext', desc: '数据统计' },
           { name: 'AchievementsContext', desc: '成就系统' },
-          { name: 'PuzzleTypeContext', desc: '谜题类型' },
         ].map((ctx) => (
           <div key={ctx.name} className="bg-white dark:bg-gray-800 rounded-lg p-3 border border-gray-200 dark:border-gray-700">
             <p className="font-mono text-sm font-medium text-blue-600 dark:text-blue-400">{ctx.name}</p>
