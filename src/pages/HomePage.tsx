@@ -43,6 +43,7 @@ export function HomePage() {
     { label: '我的收藏', desc: `${favoritesCount}道已收藏`, icon: Heart, color: 'rose', action: () => navigate('/favorites') },
     { label: '学习进度', desc: `已完成${completedCount}道`, icon: Award, color: 'amber', action: () => navigate('/progress') },
     { label: '成就系统', desc: '解锁成就徽章', icon: Trophy, color: 'emerald', action: () => navigate('/achievements') },
+    { label: '架构总结', desc: '全景架构概览', icon: Layers, color: 'teal', action: () => navigate('/construction-summary') },
     { label: '更新日志', desc: '查看版本更新', icon: FileText, color: 'gray', action: () => navigate('/changelog') },
   ];
 
@@ -87,6 +88,11 @@ export function HomePage() {
               className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold transition-colors"
             >
               <Gamepad2 className="w-4 h-4" />开始挑战
+            </button>
+            <button type="button" onClick={() => navigate('/construction-summary')}
+              className="inline-flex items-center gap-2 px-6 py-3 border border-teal-500/40 text-teal-600 dark:text-teal-400 bg-teal-500/10 hover:bg-teal-500/20 rounded-xl font-semibold transition-colors"
+            >
+              <Layers className="w-4 h-4" />架构总结
             </button>
           </div>
         </div>
