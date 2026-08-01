@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Settings, Trash2, Download, AlertTriangle, CheckCircle, RotateCcw, Palette, Sliders, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Settings, Trash2, Download, AlertTriangle, CheckCircle, RotateCcw, Palette, Sliders, Sparkles, ChevronDown, ChevronUp, LogIn, Lock } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useTheme, COLOR_THEMES, type ThemeVars } from '../context/ThemeContext';
 import { useProgress } from '../context/ProgressContext';
+import { useAuth } from '../contexts/AuthContext';
 
 const CUSTOM_COLOR_FIELDS: { key: keyof ThemeVars; label: string; desc: string }[] = [
   { key: '--accent', label: '主调色彩', desc: '按钮、焦点及高亮图标颜色' },
@@ -71,12 +73,37 @@ const PRESET_CUSTOM_PALETTES = [
 ];
 
 export function SettingsPage() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const { colorThemeId, setColorTheme, resetColorTheme, customVars, updateCustomTheme } = useTheme();
   const { clearProgress, getCompletedCount, getFavoritesCount } = useProgress();
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [resetDone, setResetDone] = useState(false);
   const [showCustomEditor, setShowCustomEditor] = useState(colorThemeId === 'custom');
 
+  if (!user) {
+    return (
+      <Layout>
+        <div className="min-h-[60vh] flex items-center justify-center">
+          <div className="text-center max-w-sm mx-auto px-6 py-12 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600">
+              <Lock className="w-7 h-7 text-gray-500" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">需要登录</h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">请先登录后访问设置</p>
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all"
+            >
+              <LogIn className="w-4 h-4" />
+              前往登录
+            </button>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
   const completedCount = getCompletedCount();
   const favoritesCount = getFavoritesCount();
 

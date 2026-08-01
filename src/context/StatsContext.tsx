@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 
 export interface DailyActivity {
   date: string; // YYYY-MM-DD
@@ -46,11 +47,34 @@ function loadStats(): StoredStats {
 }
 
 export function StatsProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const prevUserRef = useRef(user);
   const [data, setData] = useState<StoredStats>(loadStats);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }, [data]);
+
+  // Reset stats when user logs out
+  useEffect(() => {
+    const handleLogout = () => {
+      const empty = { dailyActivity: [], categoryActivity: [], streak: 0, longestStreak: 0, lastActiveDate: null, totalViewTime: 0 };
+      setData(empty);
+      localStorage.removeItem(STORAGE_KEY);
+    };
+    window.addEventListener('user-logout', handleLogout);
+    return () => window.removeEventListener('user-logout', handleLogout);
+  }, []);
+
+  // Detect logout via AuthContext user transition (primary mechanism)
+  useEffect(() => {
+    if (prevUserRef.current !== null && user === null) {
+      const empty = { dailyActivity: [], categoryActivity: [], streak: 0, longestStreak: 0, lastActiveDate: null, totalViewTime: 0 };
+      setData(empty);
+      localStorage.removeItem(STORAGE_KEY);
+    }
+    prevUserRef.current = user;
+  }, [user]);
 
   const recordActivity = useCallback((category?: string) => {
     setData(prev => {

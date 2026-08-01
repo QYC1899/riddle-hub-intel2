@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Home, Grid, Heart, BarChart3, Settings, ChevronDown, ChevronRight,
-  BookOpen, Zap, Search, Shuffle, Trophy, LineChart, Clock, FileText, LogIn, LogOut, User, Gamepad2, Globe,
+  BookOpen, Zap, Search, Shuffle, Trophy, LineChart, Clock, FileText, LogIn, LogOut, User, Gamepad2, Globe, Shield,
 } from 'lucide-react';
 import { getPacks } from '../data/packs';
 import { getAvailableRanges, getPacksByRange } from '../data/jsonLoader';
+import { clearRecentlyViewed } from '../lib/api';
 import { useProgress } from '../context/ProgressContext';
 import { useStats } from '../context/StatsContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -34,12 +35,15 @@ export function LeftSidebar() {
   const isActive = (path: string) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 
-  const navLinks = [
+  const publicNavLinks = [
     { to: '/', label: '首页', icon: Home },
     { to: '/packs', label: '题库', icon: Grid },
     { to: '/search', label: '搜索', icon: Search },
     { to: '/random', label: '随机挑战', icon: Shuffle },
     { to: '/quiz', label: '挑战模式', icon: Gamepad2 },
+  ];
+
+  const protectedNavLinks = [
     { to: '/favorites', label: '收藏', icon: Heart, badge: getFavoritesCount() },
     { to: '/progress', label: '学习进度', icon: BarChart3 },
     { to: '/stats', label: '统计', icon: LineChart },
@@ -47,7 +51,9 @@ export function LeftSidebar() {
     { to: '/api-docs', label: 'API 文档', icon: FileText },
     { to: '/api-export', label: 'API 导出', icon: Globe },
     { to: '/settings', label: '设置', icon: Settings },
-    { to: '/admin', label: '管理', icon: Settings },
+    ...(user && (user.role === 'admin' || user.role === 'moderator')
+      ? [{ to: '/admin', label: '管理', icon: Shield }]
+      : []),
   ];
 
   const ranges = getAvailableRanges(packs.length > 0 ? packs : undefined);
@@ -69,9 +75,9 @@ export function LeftSidebar() {
         </div>
       </div>
 
-      {/* Navigation Links */}
+      {/* Public Navigation Links */}
       <div className="space-y-0.5">
-        {navLinks.map(link => (
+        {publicNavLinks.map(link => (
           <button key={link.to} type="button" onClick={() => navigate(link.to)}
             className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
               isActive(link.to)
@@ -81,14 +87,35 @@ export function LeftSidebar() {
           >
             <link.icon className="w-4 h-4 flex-shrink-0" />
             <span className="flex-1 text-left">{link.label}</span>
-            {link.badge !== undefined && link.badge > 0 && (
-              <span className="bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full">
-                {link.badge > 99 ? '99+' : link.badge}
-              </span>
-            )}
           </button>
         ))}
       </div>
+
+      {/* Protected Navigation Links (only when logged in) */}
+      {user && (
+        <>
+          <div className="border-t border-gray-200 dark:border-gray-700" />
+          <div className="space-y-0.5">
+            {protectedNavLinks.map(link => (
+              <button key={link.to} type="button" onClick={() => navigate(link.to)}
+                className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  isActive(link.to)
+                    ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
+                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                }`}
+              >
+                <link.icon className="w-4 h-4 flex-shrink-0" />
+                <span className="flex-1 text-left">{link.label}</span>
+                {link.badge !== undefined && link.badge > 0 && (
+                  <span className="bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full">
+                    {link.badge > 99 ? '99+' : link.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <div className="border-t border-gray-200 dark:border-gray-700" />
 
@@ -102,7 +129,10 @@ export function LeftSidebar() {
             </div>
             <button
               type="button"
-              onClick={() => logout()}
+              onClick={() => {
+                clearRecentlyViewed();
+                logout();
+              }}
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
               <LogOut className="w-4 h-4" />

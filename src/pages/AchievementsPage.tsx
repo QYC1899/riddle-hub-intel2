@@ -1,11 +1,39 @@
 import { useAchievements } from '../context/AchievementsContext';
 import { useProgress } from '../context/ProgressContext';
+import { useAuth } from '../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
-import { Trophy } from 'lucide-react';
+import { Trophy, LogIn, Lock } from 'lucide-react';
 
 export function AchievementsPage() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const { achievements, unlocked } = useAchievements();
   const { getCompletedCount, getFavoritesCount } = useProgress();
+
+  if (!user) {
+    return (
+      <Layout>
+        <div className="min-h-[60vh] flex items-center justify-center">
+          <div className="text-center max-w-sm mx-auto px-6 py-12 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+              <Lock className="w-7 h-7 text-amber-500" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">需要登录</h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">请先登录后查看成就</p>
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all"
+            >
+              <LogIn className="w-4 h-4" />
+              前往登录
+            </button>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
 
   const completedCount = getCompletedCount();
   const favoritesCount = getFavoritesCount();

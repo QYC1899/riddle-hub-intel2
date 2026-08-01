@@ -3,11 +3,13 @@ import { Search, Palette, Menu, X, Home, Grid, Heart, BarChart3, Shuffle, Gamepa
 import { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useSearch } from '../context/SearchContext';
+import { useAuth } from '../contexts/AuthContext';
 import { SearchModal } from './SearchModal';
 import { TimezoneClock } from './TimezoneClock';
 
 export function Navigation() {
   useTheme();
+  const { user } = useAuth();
   const { isOpen: isSearchOpen, open: openSearch, close: closeSearch } = useSearch();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -24,11 +26,14 @@ export function Navigation() {
     return () => window.removeEventListener('keydown', handler);
   }, [isSearchOpen, openSearch, closeSearch]);
 
-  const mobileNavLinks = [
+  const publicMobileNavLinks = [
     { to: '/', label: '首页', icon: Home },
     { to: '/packs', label: '题库', icon: Grid },
     { to: '/random', label: '挑战', icon: Shuffle },
     { to: '/quiz', label: '挑战', icon: Gamepad2 },
+  ];
+
+  const protectedMobileNavLinks = [
     { to: '/favorites', label: '收藏', icon: Heart },
     { to: '/progress', label: '进度', icon: BarChart3 },
   ];
@@ -92,12 +97,17 @@ export function Navigation() {
             <div className="lg:hidden pb-3 border-t border-gray-200 dark:border-gray-700 pt-2 space-y-1">
               {[
                 { to: '/', label: '首页' }, { to: '/packs', label: '题库' }, { to: '/search', label: '搜索' },
-                { to: '/random', label: '随机挑战' }, { to: '/quiz', label: '挑战模式' }, { to: '/favorites', label: '收藏' },
-                { to: '/progress', label: '学习进度' }, { to: '/stats', label: '统计' },
+                { to: '/random', label: '随机挑战' }, { to: '/quiz', label: '挑战模式' },
                 { to: '/dashboard', label: '仪表板' },
-                { to: '/achievements', label: '成就' }, { to: '/api-docs', label: 'API文档' },
-                { to: '/api-export', label: 'API 导出' },
-                { to: '/settings', label: '设置' },
+                ...(user ? [
+                  { to: '/favorites', label: '收藏' },
+                  { to: '/progress', label: '学习进度' },
+                  { to: '/stats', label: '统计' },
+                  { to: '/achievements', label: '成就' },
+                  { to: '/api-docs', label: 'API文档' },
+                  { to: '/api-export', label: 'API 导出' },
+                  { to: '/settings', label: '设置' },
+                ] : []),
               ].map(link => (
                 <button key={link.to} type="button" onClick={() => { navigate(link.to); setIsMobileMenuOpen(false); }}
                   className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
@@ -111,7 +121,7 @@ export function Navigation() {
       {/* Mobile bottom navigation */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 safe-area-bottom">
         <div className="flex items-center justify-around py-2">
-          {mobileNavLinks.map(link => (
+          {[...publicMobileNavLinks, ...(user ? protectedMobileNavLinks : [])].map(link => (
             <NavLink key={link.to} to={link.to}
               className={({ isActive }) =>
                 `flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition-colors ${

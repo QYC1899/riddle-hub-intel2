@@ -50,6 +50,17 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(unlocked)));
   }, [unlocked]);
 
+  // Reset achievements when user logs out
+  useEffect(() => {
+    const handleLogout = () => {
+      setUnlocked(new Set());
+      setNewlyUnlocked(null);
+      localStorage.removeItem(STORAGE_KEY);
+    };
+    window.addEventListener('user-logout', handleLogout);
+    return () => window.removeEventListener('user-logout', handleLogout);
+  }, []);
+
   const checkAchievements = useCallback((completedCount: number, favoritesCount: number, viewedCount: number) => {
     for (const ach of ACHIEVEMENTS) {
       if (unlocked.has(ach.id)) continue;

@@ -28,6 +28,8 @@ import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { ChangelogPage } from './pages/ChangelogPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ConstructionSummary } from './pages/ConstructionSummary';
+import { TermsPage } from './pages/TermsPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AchievementToast } from './components/AchievementToast';
 
@@ -65,6 +67,8 @@ function App() {
                     <Route path="/changelog" element={<ChangelogPage />} />
                     <Route path="/dashboard" element={<DashboardPage />} />
                     <Route path="/construction-summary" element={<ConstructionSummary />} />
+                    <Route path="/terms" element={<TermsPage />} />
+                    <Route path="/privacy" element={<PrivacyPage />} />
                     <Route path="/unauthorized" element={<UnauthorizedPage />} />
                   </Routes>
                 </HashRouter>

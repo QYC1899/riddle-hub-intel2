@@ -212,6 +212,8 @@ const sections: SectionDef[] = [
               ['/changelog', 'ChangelogPage', '公开'],
               ['/dashboard', 'DashboardPage', '公开'],
               ['/construction-summary', 'ConstructionSummary (this)', '公开'],
+              ['/terms', 'TermsPage', '公开'],
+              ['/privacy', 'PrivacyPage', '公开'],
               ['/admin', 'AdminPage', 'Admin/Moderator'],
               ['/profile', 'ProfilePage', '需登录'],
             ] as const).map(([route, page, auth]) => (
@@ -449,6 +451,7 @@ const sections: SectionDef[] = [
           'StatsPage', 'SettingsPage', 'ApiDocsPage', 'ApiExportPage',
           'LoginPage', 'RegisterPage', 'ProfilePage', 'UnauthorizedPage',
           'ChangelogPage', 'DashboardPage', 'ConstructionSummary (this)',
+          'TermsPage', 'PrivacyPage',
         ].map((page) => (
           <div key={page} className="bg-white dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-700 text-sm font-mono text-gray-700 dark:text-gray-300">{page}.tsx</div>
         ))}

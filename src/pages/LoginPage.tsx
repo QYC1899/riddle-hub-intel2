@@ -113,17 +113,6 @@ export function LoginPage() {
               {loading ? '登录中...' : '登录'}
             </button>
           </form>
-
-          <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
-            还没有账户？{' '}
-            <button
-              type="button"
-              onClick={() => window.location.href = '/register'}
-              className="text-blue-600 hover:underline font-medium"
-            >
-              注册
-            </button>
-          </p>
         </div>
       </div>
     </Layout>

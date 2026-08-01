@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, Loader2, Search, Download, Trash2 } from 'lucide-react';
+import { Heart, Loader2, Search, Download, Trash2, LogIn, Lock } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { RiddleCard } from '../components/RiddleCard';
 import { useProgress } from '../context/ProgressContext';
+import { useAuth } from '../contexts/AuthContext';
 import { loadRiddles, getRiddleById } from '../data/riddles';
 import type { Riddle } from '../types';
 
@@ -15,12 +16,40 @@ function extractPackId(riddleId: string): string | null {
   return null;
 }
 
+function LoginGate() {
+  const navigate = useNavigate();
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="text-center max-w-sm mx-auto px-6 py-12 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+        <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+          <Lock className="w-7 h-7 text-red-500" />
+        </div>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">需要登录</h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">请先登录后查看收藏的谜题</p>
+        <button
+          type="button"
+          onClick={() => navigate('/login')}
+          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all"
+        >
+          <LogIn className="w-4 h-4" />
+          前往登录
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function FavoritesPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { progress, toggleFavorite } = useProgress();
   const [favorites, setFavorites] = useState<Riddle[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+
+  if (!user) {
+    return <Layout><LoginGate /></Layout>;
+  }
 
   const favoriteIds = useMemo(
     () => Array.from(progress.values()).filter(p => p.favorited).map(p => p.riddleId),

@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import type { UserProgress } from '../types';
+import { useAuth } from '../contexts/AuthContext';
 
 interface ProgressContextValue {
   progress: Map<string, UserProgress>;
@@ -21,6 +22,8 @@ const ProgressContext = createContext<ProgressContextValue | null>(null);
 const STORAGE_KEY = 'riddle-progress';
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const prevUserRef = useRef(user);
   const [progress, setProgress] = useState<Map<string, UserProgress>>(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
@@ -99,6 +102,27 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
     }
   }, [progress, userId]);
+
+  // Detect logout: user transitioned from logged-in to null → clear all state immediately
+  useEffect(() => {
+    if (prevUserRef.current !== null && user === null) {
+      setProgress(new Map());
+      setUserId(null);
+      localStorage.removeItem(STORAGE_KEY);
+    }
+    prevUserRef.current = user;
+  }, [user]);
+
+  // Fallback: also listen for the window event for robustness
+  useEffect(() => {
+    const handleLogout = () => {
+      setProgress(new Map());
+      setUserId(null);
+      localStorage.removeItem(STORAGE_KEY);
+    };
+    window.addEventListener('user-logout', handleLogout);
+    return () => window.removeEventListener('user-logout', handleLogout);
+  }, []);
 
   const persistProgress = useCallback(
     async (riddleId: string, updates: Partial<UserProgress>) => {

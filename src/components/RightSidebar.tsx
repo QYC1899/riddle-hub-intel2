@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clock, TrendingUp, Target, BookOpen, Flame, Trophy } from 'lucide-react';
+import { Clock, TrendingUp, Target, BookOpen, Flame, Trophy, LogIn } from 'lucide-react';
 import { api, getRecentlyViewed } from '../lib/api';
 import { useProgress } from '../context/ProgressContext';
 import { useStats } from '../context/StatsContext';
 import { useAchievements } from '../context/AchievementsContext';
+import { useAuth } from '../contexts/AuthContext';
 
 export function RightSidebar() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [stats, setStats] = useState<any>(null);
   const [recentPacks, setRecentPacks] = useState<any[]>([]);
   const { getCompletedCount } = useProgress();
@@ -25,12 +27,32 @@ export function RightSidebar() {
     }
   }, []);
 
-  if (!stats) {
+  // Clear recently-viewed and progress display on logout
+  useEffect(() => {
+    const handleLogout = () => {
+      setRecentPacks([]);
+    };
+    window.addEventListener('user-logout', handleLogout);
+    return () => window.removeEventListener('user-logout', handleLogout);
+  }, []);
+
+  // Show login prompt when not authenticated
+  if (!user) {
     return (
-      <div className="p-4 space-y-4">
-        {[1,2,3].map(i => (
-          <div key={i} className="h-20 bg-gray-100 dark:bg-gray-700 rounded-xl animate-pulse" />
-        ))}
+      <div className="p-4 flex flex-col items-center justify-center min-h-[200px]">
+        <div className="text-center max-w-xs mx-auto px-4 py-8 rounded-2xl bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700">
+          <LogIn className="w-10 h-10 mx-auto mb-3 text-gray-400 dark:text-gray-500" />
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">需要登录</h3>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">登录后可查看学习进度、收藏和成就</p>
+          <button
+            type="button"
+            onClick={() => navigate('/login')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors"
+          >
+            <LogIn className="w-3.5 h-3.5" />
+            前往登录
+          </button>
+        </div>
       </div>
     );
   }

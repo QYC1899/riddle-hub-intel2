@@ -129,6 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       api.clearUserId(); // clear user scope — API keys are no longer visible
+      // Signal all contexts to reset their user-specific state
+      window.dispatchEvent(new Event('user-logout'));
     }
   };
 
