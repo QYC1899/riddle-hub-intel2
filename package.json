@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:server": "tsx --env-file=../.env --tsconfig server/tsconfig.json server/index.ts",
+    "dev:server": "tsx --env-file=.env --tsconfig server/tsconfig.json server/index.ts",
     "dev:all": "concurrently \"npm run dev\" \"npm run dev:server\"",
     "build": "vite build",
     "lint": "eslint .",

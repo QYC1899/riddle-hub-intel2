@@ -57,6 +57,14 @@ export function RightSidebar() {
     );
   }
 
+  if (!stats) {
+    return (
+      <div className="p-4 flex items-center justify-center min-h-[200px]">
+        <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   const completedCount = getCompletedCount();
   const totalQuestions = stats.totalQuestions || 515439;
   const completionPct = totalQuestions > 0 ? ((completedCount / totalQuestions) * 100).toFixed(1) : '0';
